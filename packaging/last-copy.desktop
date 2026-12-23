@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Last Copy
+GenericName=Old disk check
+Comment=Find what is left only on the old disk before you give it away
+Comment[ru]=Что осталось только на старом диске, прежде чем с ним расстаться
+Exec=last-copy
+Icon=last-copy
+Terminal=false
+Categories=Utility;FileTools;
+Keywords=backup;disk;duplicate;photos;migrate;copy;
+StartupWMClass=last-copy

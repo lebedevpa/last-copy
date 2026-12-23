@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.lebedevpa.LastCopy</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>Last Copy</name>
+  <summary>See what is left only on the old disk</summary>
+  <summary xml:lang="ru">Что осталось только на старом диске</summary>
+  <developer id="io.github.lebedevpa">
+    <name>Pavel Lebedev</name>
+  </developer>
+  <description>
+    <p>Before you give away, sell or throw out an old computer or disk, Last Copy answers one question: which files exist only there? It compares the files themselves, not their names or folders, so a photo that was renamed or moved still counts as found.</p>
+    <p>What exists only in the old place can be copied into a new folder of its own. A copy is counted only after it was read back and compared.</p>
+    <ul>
+      <li>It only reads the two places you pick. Nothing is deleted or changed there.</li>
+      <li>It writes only into a new folder it makes inside the folder you choose.</li>
+      <li>Nothing leaves your computer: no network, no account, no statistics.</li>
+      <li>It never says a disk may be erased. It says what it found and what it could not check.</li>
+    </ul>
+    <p>This is a beta. The numbers are true at the moment of the last look; check again before you part with the old disk.</p>
+  </description>
+  <launchable type="desktop-id">last-copy.desktop</launchable>
+  <url type="homepage">https://github.com/lebedevpa/last-copy</url>
+  <url type="bugtracker">https://github.com/lebedevpa/last-copy/issues</url>
+  <url type="vcs-browser">https://github.com/lebedevpa/last-copy</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The answer: files that exist only in the old place, by folder</caption>
+      <image>https://raw.githubusercontent.com/lebedevpa/last-copy/v0.9.0/docs/screenshots/answer-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The same answer in the dark look</caption>
+      <image>https://raw.githubusercontent.com/lebedevpa/last-copy/v0.9.0/docs/screenshots/answer-dark.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>After collecting: copied, read back, and a reminder to check again</caption>
+      <image>https://raw.githubusercontent.com/lebedevpa/last-copy/v0.9.0/docs/screenshots/done-light.png</image>
+    </screenshot>
+  </screenshots>
+  <categories>
+    <category>Utility</category>
+    <category>FileTools</category>
+  </categories>
+  <keywords>
+    <keyword>backup</keyword>
+    <keyword>disk</keyword>
+    <keyword>photos</keyword>
+    <keyword>duplicate</keyword>
+  </keywords>
+  <provides>
+    <binary>last-copy</binary>
+  </provides>
+  <requires>
+    <display_length compare="ge">620</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.9.0" date="2026-12-23" type="development">
+      <description>
+        <p>First public beta for Linux.</p>
+      </description>
+    </release>
+  </releases>
+</component>

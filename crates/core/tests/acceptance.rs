@@ -1,0 +1,697 @@
+//! The acceptance checks, one test per trap. Everything runs in temporary folders.
+use lastcopy_core::*;
+use std::ffi::OsStr;
+use std::fs::{self, File};
+use std::io::{Seek, SeekFrom, Write};
+use std::os::unix::ffi::OsStrExt;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::Arc;
+use tempfile::TempDir;
+
+struct Lab {
+    _tmp: TempDir,
+    old: PathBuf,
+    new: PathBuf,
+    /// The folder the person picks for collecting. The program makes its own folder inside it.
+    out: PathBuf,
+}
+
+impl Lab {
+    /// Where a finished collection ends up.
+    fn got(&self) -> PathBuf {
+        self.out.join(FOLDER)
+    }
+}
+
+fn lab() -> Lab {
+    let tmp = tempfile::Builder::new().prefix("lastcopy-test-").tempdir().unwrap();
+    let root = fs::canonicalize(tmp.path()).unwrap();
+    let (old, new) = (root.join("old"), root.join("new"));
+    fs::create_dir_all(&old).unwrap();
+    fs::create_dir_all(&new).unwrap();
+    fs::create_dir_all(root.join("picked")).unwrap();
+    Lab { old, new, out: root.join("picked"), _tmp: tmp }
+}
+
+fn put(root: &Path, rel: &str, content: &[u8]) -> PathBuf {
+    let p = root.join(rel);
+    fs::create_dir_all(p.parent().unwrap()).unwrap();
+    fs::write(&p, content).unwrap();
+    p
+}
+
+/// Content of a given length that differs by seed everywhere.
+fn stuff(len: usize, seed: u8) -> Vec<u8> {
+    (0..len).map(|i| (i as u64).wrapping_mul(2654435761).to_le_bytes()[(i % 7) + 1] ^ seed).collect()
+}
+
+fn run(l: &Lab) -> Report {
+    check(&l.old, &l.new, &CheckOptions::default(), &AtomicBool::new(false), &mut |_| {}).unwrap()
+}
+
+fn gather(l: &Lab, r: &Report) -> Collected {
+    collect(r, &l.out, &CollectOptions::default(), &AtomicBool::new(false), &mut |_| {}).unwrap()
+}
+
+fn names(r: &Report, l: &Lab) -> Vec<String> {
+    r.only_old.iter().map(|m| m.paths[0].strip_prefix(&l.old).unwrap().to_string_lossy().into_owned()).collect()
+}
+
+/// Every file seen in the old place is in exactly one of: matched, only here, not checked, skipped.
+fn accounted(r: &Report) {
+    let only: u64 = r.only_old.iter().map(|m| m.paths.len() as u64).sum();
+    let skipped: u64 = r.skipped.values().map(|v| v.0).sum();
+    let bad = r.not_checked.iter().filter(|p| p.kind != ProblemKind::FolderUnreadable).count() as u64;
+    assert_eq!(r.old_files, r.matched + only + skipped + bad, "a file fell through: {r:#?}");
+}
+
+/// Snapshot of a tree: path, size, mtime, content. To prove the sources are never touched.
+fn snapshot(root: &Path) -> Vec<(PathBuf, u64, std::time::SystemTime, Vec<u8>)> {
+    let mut v = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        for e in fs::read_dir(&d).unwrap().flatten() {
+            let m = fs::symlink_metadata(e.path()).unwrap();
+            if m.is_dir() {
+                stack.push(e.path());
+            } else if m.is_file() {
+                v.push((e.path(), m.len(), m.modified().unwrap(), fs::read(e.path()).unwrap_or_default()));
+            } else {
+                v.push((e.path(), 0, m.modified().unwrap(), Vec::new()));
+            }
+        }
+    }
+    v.sort();
+    v
+}
+
+#[test]
+fn renamed_and_moved_file_is_found() {
+    let l = lab();
+    put(&l.old, "Photos/2019/IMG_0042.jpg", &stuff(300_000, 1));
+    put(&l.old, "notes.txt", b"call the plumber");
+    put(&l.new, "Archive/summer/beach.jpeg", &stuff(300_000, 1));
+    put(&l.new, "Documents/todo (copy).txt", b"call the plumber");
+    let r = run(&l);
+    assert_eq!((r.matched, r.only_old.len()), (2, 0));
+    accounted(&r);
+}
+
+#[test]
+fn same_name_same_size_different_content_is_not_found() {
+    let l = lab();
+    let mut a = stuff(400_000, 2);
+    put(&l.old, "IMG_001.jpg", &a);
+    a[200_000] ^= 1; // one byte in the middle, outside both samples
+    put(&l.new, "IMG_001.jpg", &a);
+    let r = run(&l);
+    assert_eq!((r.matched, names(&r, &l)), (0, vec!["IMG_001.jpg".to_string()]));
+}
+
+#[test]
+fn two_different_files_with_one_name_are_both_collected() {
+    let l = lab();
+    put(&l.old, "camera/IMG_001.jpg", &stuff(5000, 3));
+    put(&l.old, "phone/IMG_001.jpg", &stuff(5000, 4));
+    put(&l.old, "phone/kept.jpg", &stuff(700, 5));
+    put(&l.new, "kept.jpg", &stuff(700, 5));
+    let r = run(&l);
+    assert_eq!((r.only_old.len(), r.matched), (2, 1));
+    let c = gather(&l, &r);
+    assert_eq!(c.copied.len(), 2);
+    assert_eq!(fs::read(l.got().join("camera/IMG_001.jpg")).unwrap(), stuff(5000, 3));
+    assert_eq!(fs::read(l.got().join("phone/IMG_001.jpg")).unwrap(), stuff(5000, 4));
+    assert!(!l.got().join("phone/kept.jpg").exists());
+    assert!(c.finished && c.folder == l.got());
+    assert_eq!(snapshot(&l.out).len(), 2, "the folder holds the two files and nothing of ours");
+}
+
+#[test]
+fn a_taken_name_gets_a_number() {
+    assert_eq!(numbered(OsStr::new("IMG_001.jpg"), 1), OsStr::new("IMG_001.jpg"));
+    assert_eq!(numbered(OsStr::new("IMG_001.jpg"), 2), OsStr::new("IMG_001 (2).jpg"));
+    assert_eq!(numbered(OsStr::new(".profile"), 3), OsStr::new(".profile (3)"));
+    assert_eq!(numbered(OsStr::new("archive.tar.gz"), 2), OsStr::new("archive.tar (2).gz"));
+}
+
+#[test]
+fn two_copies_only_in_old_are_one_missing_file() {
+    let l = lab();
+    put(&l.old, "a/report.pdf", &stuff(250_000, 6));
+    put(&l.old, "b/report final.pdf", &stuff(250_000, 6));
+    put(&l.old, "b/other.pdf", &stuff(250_000, 7));
+    let r = run(&l);
+    assert_eq!(r.only_old.len(), 2);
+    let twin = r.only_old.iter().find(|m| m.paths.len() == 2).expect("the two copies are one item");
+    assert_eq!(twin.size, 250_000);
+    accounted(&r);
+    let c = gather(&l, &r);
+    assert_eq!(c.copied.len(), 2, "one copy of each content is enough");
+}
+
+#[test]
+fn file_without_access_is_listed_apart_and_not_matched() {
+    let l = lab();
+    let secret = put(&l.old, "secret.bin", &stuff(9000, 8));
+    put(&l.new, "secret.bin", &stuff(9000, 8));
+    put(&l.old, "fine.txt", b"fine");
+    put(&l.new, "fine.txt", b"fine");
+    fs::set_permissions(&secret, fs::Permissions::from_mode(0o000)).unwrap();
+    let r = run(&l);
+    fs::set_permissions(&secret, fs::Permissions::from_mode(0o644)).unwrap();
+    assert_eq!(r.matched, 1);
+    assert!(r.only_old.is_empty());
+    assert_eq!(r.not_checked.len(), 1);
+    assert_eq!((r.not_checked[0].kind, r.not_checked[0].path.clone()), (ProblemKind::NoAccess, secret));
+    accounted(&r);
+}
+
+#[test]
+fn folder_without_access_is_listed_apart() {
+    let l = lab();
+    put(&l.old, "locked/a.txt", b"inside");
+    put(&l.new, "a.txt", b"inside");
+    fs::set_permissions(l.old.join("locked"), fs::Permissions::from_mode(0o000)).unwrap();
+    let r = run(&l);
+    fs::set_permissions(l.old.join("locked"), fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(r.matched, 0);
+    assert_eq!(r.not_checked.iter().map(|p| p.kind).collect::<Vec<_>>(), vec![ProblemKind::FolderUnreadable]);
+}
+
+fn hooked(f: impl Fn(&Path) -> Option<std::io::Error> + Send + Sync + 'static) -> CheckOptions {
+    CheckOptions { read_hook: Some(Box::new(f)) }
+}
+
+#[test]
+fn damaged_file_is_listed_apart_and_not_matched() {
+    let l = lab();
+    let bad = put(&l.old, "movie.mkv", &stuff(500_000, 9));
+    put(&l.new, "movie.mkv", &stuff(500_000, 9));
+    let b = bad.clone();
+    let seen = Arc::new(AtomicU64::new(0));
+    let s = seen.clone();
+    // The sample reads fine; the disk fails when the file is read to the end.
+    let opts = hooked(move |p| (p == b && s.fetch_add(1, Ordering::SeqCst) >= 1).then(|| std::io::Error::other("Input/output error")));
+    let r = check(&l.old, &l.new, &opts, &AtomicBool::new(false), &mut |_| {}).unwrap();
+    assert_eq!((r.matched, r.only_old.len()), (0, 0));
+    assert_eq!(r.not_checked.iter().map(|p| (p.kind, p.path.clone())).collect::<Vec<_>>(), vec![(ProblemKind::ReadError, bad)]);
+    accounted(&r);
+}
+
+#[test]
+fn unreadable_twin_in_new_place_means_not_found() {
+    let l = lab();
+    put(&l.old, "movie.mkv", &stuff(500_000, 9));
+    let twin = put(&l.new, "movie.mkv", &stuff(500_000, 9));
+    let t = twin.clone();
+    let opts = hooked(move |p| (p == t).then(|| std::io::Error::other("Input/output error")));
+    let r = check(&l.old, &l.new, &opts, &AtomicBool::new(false), &mut |_| {}).unwrap();
+    assert_eq!((r.matched, r.only_old.len()), (0, 1), "a copy we could not read is not a copy");
+    assert_eq!(r.new_problems.iter().map(|p| p.path.clone()).collect::<Vec<_>>(), vec![twin]);
+}
+
+#[test]
+fn file_that_vanished_during_the_check_is_listed_apart() {
+    let l = lab();
+    let gone = put(&l.old, "gone.doc", &stuff(3000, 10));
+    put(&l.new, "gone.doc", &stuff(3000, 10));
+    let g = gone.clone();
+    // Our own test removes the file between listing and reading, the way an unplugged disk would.
+    let opts = hooked(move |p| {
+        if p == g {
+            let _ = fs::remove_file(&g);
+        }
+        None
+    });
+    let r = check(&l.old, &l.new, &opts, &AtomicBool::new(false), &mut |_| {}).unwrap();
+    assert_eq!((r.matched, r.only_old.len()), (0, 0));
+    assert_eq!(r.not_checked.iter().map(|p| (p.kind, p.path.clone())).collect::<Vec<_>>(), vec![(ProblemKind::Vanished, gone)]);
+}
+
+#[test]
+fn file_that_changed_during_the_check_is_listed_apart() {
+    let l = lab();
+    let live = put(&l.old, "live.log", &stuff(3000, 11));
+    put(&l.new, "live.log", &stuff(3000, 11));
+    let g = live.clone();
+    let opts = hooked(move |p| {
+        if p == g {
+            fs::write(&g, stuff(3100, 12)).unwrap();
+        }
+        None
+    });
+    let r = check(&l.old, &l.new, &opts, &AtomicBool::new(false), &mut |_| {}).unwrap();
+    assert_eq!(r.matched, 0);
+    assert_eq!(r.not_checked.iter().map(|p| p.kind).collect::<Vec<_>>(), vec![ProblemKind::Changed]);
+}
+
+fn many(l: &Lab) {
+    for i in 0..40u8 {
+        put(&l.old, &format!("d{}/f{i}.bin", i % 5), &stuff(200_000 + (i as usize % 4) * 10, i));
+        if i % 4 != 0 {
+            put(&l.new, &format!("moved/x{i}.bin"), &stuff(200_000 + (i as usize % 4) * 10, i));
+        }
+    }
+}
+
+#[test]
+fn file_rewritten_between_the_sample_and_the_full_read_is_listed_apart() {
+    let l = lab();
+    let live = put(&l.old, "live.db", &stuff(400_000, 13));
+    put(&l.new, "live.db", &stuff(400_000, 13));
+    let g = live.clone();
+    let opens = AtomicU64::new(0);
+    // Same size, new content, written after the listing: neither reading may be trusted.
+    let opts = hooked(move |p| {
+        if p == g && opens.fetch_add(1, Ordering::SeqCst) == 1 {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            fs::write(&g, stuff(400_000, 14)).unwrap();
+        }
+        None
+    });
+    let r = check(&l.old, &l.new, &opts, &AtomicBool::new(false), &mut |_| {}).unwrap();
+    assert_eq!((r.matched, r.only_old.len()), (0, 0));
+    assert_eq!(r.not_checked.iter().map(|p| (p.kind, p.path.clone())).collect::<Vec<_>>(), vec![(ProblemKind::Changed, live)]);
+}
+
+#[test]
+fn copy_that_reads_back_differently_gets_no_name() {
+    let l = lab();
+    put(&l.old, "a.bin", &stuff(2_500_000, 15));
+    put(&l.old, "b.bin", &stuff(1_000, 16));
+    let r = run(&l);
+    // A bad cable or a dying new disk: what landed is not what was sent.
+    let opts = CollectOptions {
+        write_hook: Some(Box::new(|tmp| {
+            if tmp.to_string_lossy().contains("a.bin") {
+                let mut f = File::options().write(true).open(tmp).unwrap();
+                f.seek(SeekFrom::Start(10)).unwrap();
+                f.write_all(b"\xff\xfe\xfd").unwrap();
+            }
+        })),
+        ..Default::default()
+    };
+    let c = collect(&r, &l.out, &opts, &AtomicBool::new(false), &mut |_| {}).unwrap();
+    assert_eq!((c.copied.len(), c.failed.len()), (1, 1));
+    assert!(c.failed[0].detail.contains("read back"), "{:?}", c.failed);
+    let left: Vec<_> = snapshot(&l.out).into_iter().map(|f| f.0.strip_prefix(&l.out).unwrap().to_string_lossy().into_owned()).collect();
+    assert_eq!(left, vec!["Only on the old disk/b.bin"], "the bad copy never got a name and is gone");
+    assert!(c.finished);
+}
+
+#[test]
+fn a_check_writes_nothing_anywhere() {
+    let l = lab();
+    many(&l);
+    let root = l.old.parent().unwrap().to_path_buf();
+    let before = snapshot(&root);
+    let cancel = AtomicBool::new(false);
+    let first = check(&l.old, &l.new, &CheckOptions::default(), &cancel, &mut |p| {
+        if p.phase == Phase::Reading && p.files_done >= 30 {
+            cancel.store(true, Ordering::SeqCst);
+        }
+    });
+    assert!(matches!(first, Err(Error::Cancelled)));
+    run(&l);
+    assert_eq!(snapshot(&root), before, "a check, stopped or finished, leaves no file behind");
+}
+
+#[test]
+fn interrupted_collection_is_a_folder_that_says_so_and_the_next_one_starts_fresh() {
+    let l = lab();
+    for i in 0..6u8 {
+        put(&l.old, &format!("f{i}.bin"), &stuff(3_000_000, 20 + i));
+    }
+    let r = run(&l);
+    let cancel = Arc::new(AtomicBool::new(false));
+    let (c2, blocks) = (cancel.clone(), AtomicU64::new(0));
+    let opts = CollectOptions {
+        write_hook: Some(Box::new(move |_| {
+            if blocks.fetch_add(1, Ordering::SeqCst) == 7 {
+                c2.store(true, Ordering::SeqCst); // in the middle of the third file
+            }
+        })),
+        ..Default::default()
+    };
+    let c = collect(&r, &l.out, &opts, &cancel, &mut |_| {}).unwrap();
+    assert!(c.stopped && !c.finished);
+    assert!(c.folder.to_string_lossy().ends_with("Only on the old disk (not finished, Last Copy)"), "{:?}", c.folder);
+    assert!(!l.got().exists(), "the real name is given only to a finished collection");
+    let left = snapshot(&c.folder);
+    // two proven copies and the file that says, from inside, that this folder is not finished
+    assert_eq!((left.len(), c.copied.len()), (3, 2), "{:?}", left.iter().map(|f| &f.0).collect::<Vec<_>>());
+    assert!(c.folder.join(lastcopy_core::MARK).is_file());
+    for f in left.iter().filter(|f| f.0.file_name().unwrap() != lastcopy_core::MARK) {
+        let i: u8 = f.0.file_name().unwrap().to_str().unwrap()[1..2].parse().unwrap();
+        assert_eq!(f.3, stuff(3_000_000, 20 + i), "every file with a real name is a whole, proven copy");
+    }
+    // There is no going on from there. The next collection is a new folder with everything in it,
+    // and the interrupted one is left exactly as it was.
+    let again = gather(&l, &r);
+    assert!(again.finished);
+    assert_eq!(again.folder, l.out.join("Only on the old disk 2"));
+    assert_eq!((again.copied.len(), snapshot(&again.folder).len()), (6, 6));
+    assert_eq!(snapshot(&c.folder), left);
+}
+
+#[test]
+fn copy_keeps_the_date_and_sources_stay_untouched() {
+    let l = lab();
+    let p = put(&l.old, "album/a.jpg", &stuff(70_000, 30));
+    let when = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_300_000_000);
+    File::options().write(true).open(&p).unwrap().set_modified(when).unwrap();
+    put(&l.old, "album/.DS_Store", b"junk");
+    put(&l.new, "b.jpg", &stuff(70_000, 31));
+    let (before_old, before_new) = (snapshot(&l.old), snapshot(&l.new));
+    let r = run(&l);
+    gather(&l, &r);
+    assert_eq!(fs::metadata(l.got().join("album/a.jpg")).unwrap().modified().unwrap(), when);
+    assert_eq!(snapshot(&l.old), before_old, "the old place was changed");
+    assert_eq!(snapshot(&l.new), before_new, "the new place was changed");
+}
+
+#[test]
+fn old_inside_new_and_new_inside_old() {
+    let l = lab();
+    // The old laptop's folder was dropped into the new home as it was.
+    let (new, old) = (l.new.clone(), l.new.join("from old laptop"));
+    put(&old, "a.txt", b"alpha");
+    put(&old, "b.txt", b"beta");
+    put(&new, "Documents/a.txt", b"alpha");
+    let r = check(&old, &new, &CheckOptions::default(), &AtomicBool::new(false), &mut |_| {}).unwrap();
+    assert_eq!((r.matched, r.only_old.len()), (1, 1), "a file must not match itself");
+    assert_eq!(r.only_old[0].paths[0], old.join("b.txt"));
+    // And the other way round: the new folder sits inside the old disk.
+    let r = check(&new, &old, &CheckOptions::default(), &AtomicBool::new(false), &mut |_| {}).unwrap();
+    assert_eq!((r.matched, r.only_old.len(), r.old_files), (1, 0, 1));
+    assert!(matches!(check(&new, &new.join("../new"), &CheckOptions::default(), &AtomicBool::new(false), &mut |_| {}), Err(Error::SamePlace)));
+    assert!(matches!(check(&new.join("nope"), &new, &CheckOptions::default(), &AtomicBool::new(false), &mut |_| {}), Err(Error::NotAFolder(_))));
+}
+
+#[test]
+fn collecting_into_the_old_place_is_refused() {
+    let l = lab();
+    put(&l.old, "a.txt", b"alpha");
+    let r = run(&l);
+    let before = snapshot(&l.old);
+    fs::create_dir(l.old.join("sub")).unwrap();
+    for dest in [l.old.clone(), l.old.join("sub"), l.old.join("deep/er/rescued")] {
+        assert!(matches!(collect(&r, &dest, &CollectOptions::default(), &AtomicBool::new(false), &mut |_| {}), Err(Error::DestInsideOld)));
+    }
+    assert_eq!(snapshot(&l.old), before);
+    assert!(!l.old.join("deep").exists());
+
+    // A folder with someone's files in it is fine to pick: ours is made inside, theirs are not touched.
+    put(&l.out, "someone's.txt", b"theirs");
+    let c = gather(&l, &r);
+    assert_eq!(c.copied.len(), 1);
+    assert_eq!(fs::read(l.out.join("someone's.txt")).unwrap(), b"theirs");
+}
+
+#[test]
+fn links_are_never_followed() {
+    let l = lab();
+    let side = l.old.parent().unwrap().join("elsewhere");
+    put(&side, "huge.iso", &stuff(1000, 40));
+    put(&l.old, "real.txt", b"real");
+    std::os::unix::fs::symlink(l.old.join("real.txt"), l.old.join("shortcut.txt")).unwrap();
+    std::os::unix::fs::symlink(&side, l.old.join("other disk")).unwrap();
+    std::os::unix::fs::symlink("/nowhere/at/all", l.old.join("dangling")).unwrap();
+    std::os::unix::fs::symlink(&l.old, l.old.join("loop")).unwrap();
+    // In the new place a link to the old file is not a copy of it.
+    std::os::unix::fs::symlink(l.old.join("real.txt"), l.new.join("real.txt")).unwrap();
+    let r = run(&l);
+    assert_eq!((r.matched, names(&r, &l)), (0, vec!["real.txt".to_string()]));
+    assert_eq!(r.skipped.get(&SkipReason::LinkInside), Some(&(2, 0)));
+    assert_eq!(r.skipped.get(&SkipReason::LinkOutside), Some(&(2, 0)));
+    accounted(&r);
+}
+
+#[test]
+fn hard_link_is_one_file_and_the_same_file_is_not_its_own_copy() {
+    let l = lab();
+    let a = put(&l.old, "a.bin", &stuff(150_000, 41));
+    fs::hard_link(&a, l.old.join("a again.bin")).unwrap();
+    let r = run(&l);
+    assert_eq!(r.only_old.len(), 1);
+    assert_eq!(r.only_old[0].paths.len(), 2);
+    accounted(&r);
+    // The "copy" in the new place is the very same file under another name: erase the old disk and it is gone too
+    // (when both places are folders of one disk this is exactly what a hard link means).
+    fs::hard_link(&a, l.new.join("a.bin")).unwrap();
+    let r = run(&l);
+    assert_eq!((r.matched, r.only_old.len()), (0, 1));
+    // A real copy counts, and both names of the old file are matched.
+    fs::remove_file(l.new.join("a.bin")).unwrap();
+    put(&l.new, "copy.bin", &stuff(150_000, 41));
+    let r = run(&l);
+    assert_eq!((r.matched, r.only_old.len()), (2, 0));
+}
+
+#[test]
+fn names_in_nfc_and_nfd_and_names_that_are_not_text() {
+    let l = lab();
+    let (nfc, nfd) = ("caf\u{e9}.txt", "cafe\u{301}.txt");
+    put(&l.old, nfc, b"menu");
+    put(&l.new, nfd, b"menu"); // a Mac wrote the same name the other way
+    put(&l.old, &format!("both/{nfc}"), b"first");
+    put(&l.old, &format!("both/{nfd}"), b"second");
+    let odd = l.old.join(OsStr::from_bytes(b"caf\xe9 latin1.txt")); // not UTF-8 at all
+    fs::write(&odd, b"old encoding").unwrap();
+    let r = run(&l);
+    assert_eq!((r.matched, r.only_old.len()), (1, 3));
+    let c = gather(&l, &r);
+    assert_eq!((c.copied.len(), c.failed.len()), (3, 0));
+    let mut got: Vec<Vec<u8>> = c.copied.iter().map(|(_, d)| fs::read(d).unwrap()).collect();
+    got.sort();
+    assert_eq!(got, vec![b"first".to_vec(), b"old encoding".to_vec(), b"second".to_vec()]);
+}
+
+#[test]
+fn empty_files() {
+    let l = lab();
+    put(&l.old, "empty.txt", b"");
+    put(&l.old, "also empty.txt", b"");
+    put(&l.old, "real.txt", b"words");
+    // Neither lost nor matched: counted as skipped, with or without an empty file in the new place.
+    for round in 0..2 {
+        let r = run(&l);
+        assert_eq!((r.matched, names(&r, &l), r.skipped.get(&SkipReason::Empty)), (0, vec!["real.txt".to_string()], Some(&(2, 0))), "round {round}");
+        accounted(&r);
+        put(&l.new, "placeholder", b"");
+    }
+    let c = gather(&l, &run(&l));
+    assert_eq!(c.copied.len(), 1);
+}
+
+fn sparse(path: &Path, len: u64, marks: &[(u64, &[u8])]) {
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let mut f = File::create(path).unwrap();
+    f.set_len(len).unwrap();
+    for (at, bytes) in marks {
+        f.seek(SeekFrom::Start(*at)).unwrap();
+        f.write_all(bytes).unwrap();
+    }
+}
+
+#[test]
+fn files_larger_than_4_gb() {
+    let l = lab();
+    let len = 4 * 1024 * 1024 * 1024 + 123_457u64; // past the 32-bit limit
+    let far = 4 * 1024 * 1024 * 1024 + 5u64;
+    sparse(&l.old.join("film.mov"), len, &[(0, b"head"), (far, b"A"), (len - 4, b"tail")]);
+    sparse(&l.old.join("disk.img"), len, &[(0, b"head"), (far, b"A"), (len - 4, b"tail")]);
+    sparse(&l.new.join("film copy.mov"), len, &[(0, b"head"), (far, b"A"), (len - 4, b"tail")]);
+    // Same size, same ends, one byte different beyond the 4 GB mark.
+    sparse(&l.old.join("other.mov"), len, &[(0, b"head"), (far, b"B"), (len - 4, b"tail")]);
+    let mut top = 0u64;
+    let r = check(&l.old, &l.new, &CheckOptions::default(), &AtomicBool::new(false), &mut |p| top = top.max(p.bytes_total)).unwrap();
+    assert_eq!((r.matched, names(&r, &l)), (2, vec!["other.mov".to_string()]));
+    assert_eq!(r.only_old[0].size, len);
+    assert_eq!(top, 4 * len, "sizes are counted in 64 bits");
+    accounted(&r);
+}
+
+#[test]
+fn not_enough_room_is_said_before_copying() {
+    let l = lab();
+    put(&l.old, "a.bin", &stuff(600_000, 50));
+    put(&l.old, "b.bin", &stuff(500_000, 51));
+    let r = run(&l);
+    let tight = CollectOptions { free_space: Some(1_000_000), ..Default::default() };
+    match collect(&r, &l.out, &tight, &AtomicBool::new(false), &mut |_| {}) {
+        Err(Error::NoSpace { needed, available }) => assert_eq!((needed, available), (1_100_000, 1_000_000)),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(fs::read_dir(&l.out).unwrap().count(), 0, "nothing was created");
+    let enough = CollectOptions { free_space: Some(1_100_000), ..Default::default() };
+    assert_eq!(collect(&r, &l.out, &enough, &AtomicBool::new(false), &mut |_| {}).unwrap().copied.len(), 2);
+}
+
+#[test]
+fn junk_is_not_a_loss_but_is_counted() {
+    let l = lab();
+    put(&l.old, "Pictures/.DS_Store", b"12345");
+    put(&l.old, "Pictures/Thumbs.db", b"123");
+    put(&l.old, "Pictures/._cat.jpg", b"12");
+    put(&l.old, "Pictures/cat.jpg", &stuff(900, 60));
+    put(&l.old, ".cache/app/blob", &stuff(1000, 61));
+    put(&l.old, "Library/Caches/com.app/data", &stuff(2000, 62));
+    put(&l.old, ".Trashes/501/deleted.doc", &stuff(300, 63));
+    put(&l.old, "Caches/my own folder called caches.txt", b"mine"); // not under Library: the person's
+    put(&l.old, "trash/not a trash can.txt", b"mine too");
+    // In the new place, a copy that sits in the trash is on its way out: it does not count as found.
+    put(&l.new, ".Trash/cat.jpg", &stuff(900, 60));
+    let r = run(&l);
+    assert_eq!(r.skipped.get(&SkipReason::System), Some(&(3, 10)));
+    assert_eq!(r.skipped.get(&SkipReason::Cache), Some(&(2, 3000)));
+    assert_eq!(r.skipped.get(&SkipReason::Trash), Some(&(1, 300)));
+    let mut n = names(&r, &l);
+    n.sort();
+    assert_eq!(n, vec!["Caches/my own folder called caches.txt", "Pictures/cat.jpg", "trash/not a trash can.txt"]);
+    accounted(&r);
+}
+
+#[test]
+fn photos_library_is_entered_and_cloud_only_files_are_not_checked() {
+    let l = lab();
+    put(&l.old, "Pictures/Photos Library.photoslibrary/originals/A/A1B2.heic", &stuff(4000, 70));
+    put(&l.old, "Pictures/Photos Library.photoslibrary/originals/B/C3D4.heic", &stuff(4000, 71));
+    put(&l.new, "export/IMG_0001.heic", &stuff(4000, 70));
+    let stub = put(&l.old, "Documents/.thesis.pdf.icloud", b"bplist00 placeholder");
+    put(&l.new, "Documents/.thesis.pdf.icloud", b"bplist00 placeholder");
+    let r = run(&l);
+    assert_eq!((r.matched, r.only_old.len()), (1, 1));
+    assert!(r.only_old[0].paths[0].ends_with("originals/B/C3D4.heic"));
+    assert_eq!(r.not_checked.iter().map(|p| (p.kind, p.path.clone())).collect::<Vec<_>>(), vec![(ProblemKind::CloudOnly, stub)]);
+    accounted(&r);
+}
+
+#[test]
+fn recompressed_photo_is_reported_as_missing() {
+    // The honest limit: a photo that a messenger or a cloud re-saved is other bytes. We say "not in the new place".
+    let l = lab();
+    put(&l.old, "IMG_7.jpg", &stuff(90_000, 80));
+    put(&l.new, "IMG_7.jpg", &stuff(61_000, 81));
+    assert_eq!(run(&l).only_old.len(), 1);
+}
+
+#[test]
+fn a_sample_alone_never_makes_a_match_and_unique_sizes_are_not_read_to_the_end() {
+    let l = lab();
+    put(&l.old, "big unique.bin", &stuff(5_000_000, 90));
+    put(&l.new, "unrelated.bin", &stuff(4_000_000, 91));
+    let r = run(&l);
+    assert_eq!(r.only_old.len(), 1);
+    assert!(r.bytes_read < 200_000, "read {} bytes for a file nothing could match", r.bytes_read);
+    assert!(r.only_old[0].hash.is_none());
+    let c = gather(&l, &r);
+    assert_eq!(fs::read(&c.copied[0].1).unwrap(), stuff(5_000_000, 90));
+}
+
+#[test]
+fn file_changed_after_the_check_is_not_copied_and_is_flagged() {
+    let l = lab();
+    let p = put(&l.old, "a.bin", &stuff(300_000, 95));
+    let mut twin = stuff(300_000, 95);
+    twin[150_000] ^= 1; // same size and same ends: both are read whole, so the check knows the hash
+    put(&l.old, "almost a.bin", &twin);
+    let r = run(&l);
+    fs::write(&p, stuff(300_000, 97)).unwrap();
+    let c = gather(&l, &r);
+    // It is no longer the file that was checked: it is not copied, and it is said so. The check has to be run again.
+    assert_eq!(c.copied.len(), 1);
+    assert_eq!(c.changed.iter().map(|x| (x.kind, x.path.clone())).collect::<Vec<_>>(), vec![(ProblemKind::Changed, p)]);
+}
+
+#[test]
+fn progress_reports_what_is_left() {
+    let l = lab();
+    many(&l);
+    let mut seen = Vec::new();
+    check(&l.old, &l.new, &CheckOptions::default(), &AtomicBool::new(false), &mut |p| seen.push(*p)).unwrap();
+    let reading: Vec<_> = seen.iter().filter(|p| p.phase == Phase::Reading).collect();
+    let last = reading.last().unwrap();
+    assert_eq!((last.files_done, last.bytes_done), (last.files_total, last.bytes_total));
+    assert!(reading.windows(2).all(|w| w[0].bytes_done <= w[1].bytes_done));
+    assert!(seen.iter().any(|p| p.phase == Phase::Listing) && seen.iter().any(|p| p.phase == Phase::Sampling));
+}
+
+fn heap_names(r: &Report) -> Vec<(String, bool, bool, usize)> {
+    heaps(r).iter().map(|h| (h.folder.to_string_lossy().into_owned(), h.direct, h.whole, h.items.len())).collect()
+}
+
+#[test]
+fn missing_files_come_in_heaps_by_folder() {
+    let l = lab();
+    // A chat export that never moved: one line, however deep it goes.
+    for i in 0..300u32 {
+        put(&l.old, &format!("Chat export/media/{}/file{i}.jpg", i % 7), &stuff(2000 + i as usize, 1));
+    }
+    put(&l.old, "Chat export/result.json", &stuff(900_000, 2));
+    // Files right in the old place.
+    for i in 0..5u8 {
+        put(&l.old, &format!("loose{i}.txt"), &stuff(100 + i as usize, 3));
+    }
+    // A big folder that mostly moved: only a few stragglers in two corners.
+    for i in 0..200u32 {
+        let body = stuff(5000 + i as usize, 4);
+        put(&l.old, &format!("Documents/work/{}/d{i}.pdf", i % 4), &body);
+        if i % 50 != 0 {
+            put(&l.new, &format!("Docs/d{i}.pdf"), &body);
+        }
+    }
+    let r = run(&l);
+    assert_eq!(r.only_old.len(), 301 + 5 + 4);
+    let h = heap_names(&r);
+    assert_eq!(h, vec![("Chat export".to_string(), false, true, 301), ("Documents/work".to_string(), false, false, 4), ("".to_string(), true, false, 5)], "{h:?}");
+    let all: usize = heaps(&r).iter().map(|h| h.items.len()).sum();
+    assert_eq!(all, r.only_old.len(), "every missing file is in exactly one heap");
+}
+
+#[test]
+fn a_big_folder_with_losses_in_several_places_is_split_but_not_into_dust() {
+    let l = lab();
+    for (dir, missing) in [("Photos/2019", 30u32), ("Photos/2020", 40), ("Photos/2021", 0)] {
+        for i in 0..100u32 {
+            let body = stuff(3000 + i as usize, dir.as_bytes()[10]);
+            put(&l.old, &format!("{dir}/img{i}.jpg"), &body);
+            if i >= missing {
+                put(&l.new, &format!("lib/{}-{i}.jpg", &dir[7..]), &body);
+            }
+        }
+    }
+    let r = run(&l);
+    let h = heap_names(&r);
+    assert_eq!(h.len(), 2, "{h:?}");
+    assert!(h.contains(&("Photos/2019".to_string(), false, false, 30)) && h.contains(&("Photos/2020".to_string(), false, false, 40)));
+    // Twenty folders with a couple of losses each would be dust: the parent stays one heap.
+    let l = lab();
+    for d in 0..20u32 {
+        for i in 0..10u32 {
+            let body = stuff(1000 + (d * 10 + i) as usize, 9);
+            put(&l.old, &format!("Projects/p{d}/f{i}.txt"), &body);
+            if i >= 2 {
+                put(&l.new, &format!("all/{d}-{i}.txt"), &body);
+            }
+        }
+    }
+    assert_eq!(heap_names(&run(&l)), vec![("Projects".to_string(), false, false, 40)]);
+}
+
+#[test]
+fn only_the_chosen_heaps_are_collected() {
+    let l = lab();
+    put(&l.old, "keep/a.txt", b"wanted one");
+    put(&l.old, "keep/b.txt", b"wanted two!");
+    put(&l.old, "junk I do not need/c.txt", b"not wanted at all");
+    let r = run(&l);
+    let hs = heaps(&r);
+    let chosen: Vec<&Missing> = hs.iter().filter(|h| h.folder.ends_with("keep")).flat_map(|h| h.items.iter().map(|&i| &r.only_old[i])).collect();
+    let c = collect_items(&r, &chosen, &l.out, &CollectOptions::default(), &AtomicBool::new(false), &mut |_| {}).unwrap();
+    assert_eq!(c.copied.len(), 2);
+    let got: Vec<_> = snapshot(&l.got()).into_iter().map(|f| f.0.strip_prefix(l.got()).unwrap().to_string_lossy().into_owned()).collect();
+    assert_eq!(got, vec!["keep/a.txt", "keep/b.txt"]);
+}

@@ -1,0 +1,84 @@
+# Last Copy
+
+Before you give away, sell or throw out an old computer or disk, Last Copy shows which of your files exist only there, and can copy them to a safe place.
+
+![The answer: files that exist only in the old place](docs/screenshots/answer-light.png)
+
+You pick two places: the old one, and the one where your files live now. Last Copy compares the files themselves, not their names or folders, so a photo you renamed or moved to another album still counts as found. What exists only in the old place is shown by folder. One button copies it into a new folder, and a copy is counted only after it was read back and compared.
+
+| First screen | Dark look | After collecting |
+|---|---|---|
+| ![Picking the two places](docs/screenshots/pick-light.png) | ![The answer in the dark look](docs/screenshots/answer-dark.png) | ![Copied and read back](docs/screenshots/done-light.png) |
+
+The screenshots show invented files.
+
+**This is a beta (0.9.0).** It is free and open source. English and Russian.
+
+## What it promises
+
+- **It only reads the two places you pick.** Nothing there is deleted, moved, renamed or changed.
+- **It writes only into a new folder that it makes itself** inside the folder you choose for the collected files. What already lies in that folder is not touched.
+- **Nothing leaves your computer.** No network, no account, no statistics. The one link in the window (to this page) opens in your browser only when you click it.
+- **It never says a disk may be erased.** It says what it found and what it could not check. What it could not read, or what changed while it looked, is shown as "not found" or "not checked", not as "found".
+- **Nothing starts by itself.** A check and a collection each begin with your click, and the folder for collected files comes only from the system's folder dialog.
+
+## What it does not promise
+
+- **The answer is true at the moment of the last look.** Any program, or you, can change files a second later. Before you part with the old disk, press **Check again**.
+- A photo that a messenger or a cloud saved again in smaller quality is a different file. It is listed as missing even if you have that smaller version.
+- Only the content of files is compared and copied. Extended attributes, permissions and ownership are not.
+- A collection that was stopped cannot be continued. The next one starts from the beginning in a new folder.
+- It defends against ordinary things happening at the same time: a sync program, a file manager, a second copy of Last Copy. It does not defend against someone who deliberately swaps files at the right microsecond.
+- **macOS is not tested.** The code has branches for it, but nobody has run them. Windows is not supported.
+
+More in [how it works](docs/how-it-works.md).
+
+## Install
+
+**Downloads will appear in [Releases](https://github.com/lebedevpa/last-copy/releases).** There is no released file yet; what follows is the plan, and how to build it yourself today.
+
+**AppImage** (one file, x86-64): the main download. Make it executable and run it:
+
+```sh
+chmod +x last-copy_0.9.0_amd64.AppImage
+./last-copy_0.9.0_amd64.AppImage
+```
+
+Checksums will be in `SHA256SUMS` next to the files. The AppImage and the .deb are built by [the workflow in this repository](.github/workflows/release.yml) on Ubuntu 22.04, from the tagged source.
+
+Systems the AppImage was tried on: **none yet.** It has never been built or run. This list will be filled in as it is tried; until then nobody can say on which systems it works.
+
+**Debian and Ubuntu** (22.04 or newer, Debian 12 or newer): `sudo apt install ./last-copy_0.9.0_amd64.deb`. It needs `libwebkit2gtk-4.1-0`, `libgtk-3-0` and `xdg-utils`; apt installs them.
+
+**Arch Linux**: a `PKGBUILD` is in [packaging/arch](packaging/arch). It builds from the tagged source.
+
+**From source**, on any Linux with Rust, WebKitGTK 4.1 and GTK 3 development files (`webkit2gtk-4.1` and `gtk3` on Arch; `libwebkit2gtk-4.1-dev build-essential libssl-dev librsvg2-dev` on Debian and Ubuntu):
+
+```sh
+git clone https://github.com/lebedevpa/last-copy
+cd last-copy
+./run.sh
+```
+
+The program itself was developed and tried on Arch Linux (Wayland, Hyprland). Other desktops: not tried yet.
+
+## Tests
+
+```sh
+cargo test --workspace --locked    # the core: 92 tests, each in its own temporary folders
+node ui/test.cjs                   # the page's own logic
+```
+
+## How it was made and checked
+
+Last Copy was written with AI coding agents, under one person's direction, and that person decides what is released. How it was checked:
+
+- the rules above are covered by tests, and for the fixes of each review round the code was broken again on purpose, one way at a time, to see a test catch it;
+- a second, independent AI agent spent seven rounds trying to make it lose data or report a false success, with its own scenarios: files changed, moved or replaced while they are read, folders renamed during the copy, a disk that fails or fills up at the worst moment (simulated), an interrupted run, a sync program delivering files late. The findings that an ordinary person with ordinary programs could hit were fixed, and mechanisms that could not be made safe were removed instead of guarded. Two known findings were left as they are and are described in [how it works](docs/how-it-works.md#known-limits). Part of the reviewer's own scenarios lives outside this repository;
+- the core's answer was compared with an independent script on the author's real files.
+
+What this does not replace: time in real use by people other than its author. That is why it is 0.9.0.
+
+## License
+
+GPL-3.0-only, see [LICENSE](LICENSE). The libraries it is built from: the list is in [THIRD-PARTY.md](THIRD-PARTY.md), their notices and full license texts in [THIRD-PARTY-LICENSES](THIRD-PARTY-LICENSES).

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Last Copy</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <span class="brand">Last Copy</span>
+  <button id="lang" class="quiet" type="button"></button>
+</header>
+
+<main>
+  <section id="pick">
+    <p class="when" data-t="when"></p>
+    <h1 data-t="q"></h1>
+    <p class="lead" data-t="lead"></p>
+    <div class="places">
+      <div class="place" id="p-old">
+        <div class="tag" data-t="old"></div>
+        <div class="path" id="path-old"></div>
+        <button type="button" data-pick="old"></button>
+      </div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="place" id="p-new">
+        <div class="tag" data-t="new"></div>
+        <div class="path" id="path-new"></div>
+        <button type="button" data-pick="new"></button>
+      </div>
+    </div>
+    <p class="error" id="pick-error" role="alert"></p>
+    <button id="go" class="main" type="button" data-t="go" disabled></button>
+    <p class="foot" data-t="promise"></p>
+    <p class="foot about"><span id="about"></span> <button id="repo" class="link" type="button" hidden></button></p>
+  </section>
+
+  <section id="work" hidden>
+    <h1 id="work-title"></h1>
+    <progress id="bar" max="1000"></progress>
+    <p class="lead" id="work-line"></p>
+    <p class="eta" id="work-eta"></p>
+    <button id="stop" type="button" data-t="stop"></button>
+    <p class="foot" id="work-note"></p>
+  </section>
+
+  <section id="answer" hidden>
+    <div class="big"><span id="n-only"></span></div>
+    <h1 id="a-title"></h1>
+    <p class="lead" id="a-mean"></p>
+    <p class="warn" id="a-bad" hidden></p>
+    <p class="warn" id="a-newbad" hidden></p>
+    <p class="warn" id="a-unfinished" hidden></p>
+    <p class="warn" id="a-active" hidden></p>
+    <p class="warn" id="a-unsure" hidden></p>
+    <div id="heaps"></div>
+    <p class="zero" id="a-zero" hidden></p>
+    <div class="actions">
+      <button id="collect" class="main" type="button"></button>
+      <button id="again" type="button" data-t="again"></button>
+    </div>
+    <p class="foot" id="collect-note" data-t="collect_note"></p>
+    <p class="error" id="a-error" role="alert"></p>
+    <p class="foot" id="a-sub"></p>
+
+    <details id="d-bad">
+      <summary id="s-bad"></summary>
+      <p class="foot" data-t="bad_note"></p>
+      <table><tbody id="t-not_checked"></tbody></table>
+      <button class="quiet more" type="button" data-more="not_checked" data-t="more" hidden></button>
+    </details>
+    <details id="d-skip">
+      <summary id="s-skip"></summary>
+      <ul id="l-skip"></ul>
+    </details>
+    <details>
+      <summary data-t="limits"></summary>
+      <ul>
+        <li data-t="limit_erase"></li>
+        <li data-t="limit_photo"></li>
+        <li data-t="limit_places"></li>
+      </ul>
+    </details>
+  </section>
+
+  <section id="done" hidden>
+    <div class="big"><span id="n-done"></span></div>
+    <h1 id="d-title"></h1>
+    <p class="lead" id="d-where"></p>
+    <p class="warn" id="d-failed" hidden></p>
+    <p class="warn" id="d-changed" hidden></p>
+    <p class="warn" id="d-open" hidden></p>
+    <p class="warn" id="d-lost" hidden></p>
+    <p class="lead" id="d-moment" data-t="d_moment"></p>
+    <div class="actions">
+      <button id="show" class="main" type="button" data-t="show"></button>
+      <button id="recheck" type="button" data-t="recheck"></button>
+      <button id="back" type="button" data-t="back"></button>
+    </div>
+    <details id="d-fail" hidden>
+      <summary data-t="failed_list"></summary>
+      <table><tbody id="t-failed"></tbody></table>
+      <button class="quiet more" type="button" data-more="failed" data-t="more" hidden></button>
+    </details>
+    <p class="foot" data-t="limit_erase"></p>
+  </section>
+</main>
+<script src="texts.js"></script>
+<script src="paging.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

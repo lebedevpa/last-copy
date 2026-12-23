@@ -1,0 +1,18 @@
+pkgbase = last-copy
+	pkgdesc = See what is left only on the old disk before you give it away
+	pkgver = 0.9.0
+	pkgrel = 1
+	url = https://github.com/lebedevpa/last-copy
+	arch = x86_64
+	license = GPL-3.0-only
+	checkdepends = nodejs
+	makedepends = cargo
+	depends = webkit2gtk-4.1
+	depends = gtk3
+	depends = xdg-utils
+	depends = hicolor-icon-theme
+	options = !lto
+	source = last-copy-0.9.0.tar.gz::https://github.com/lebedevpa/last-copy/archive/refs/tags/v0.9.0.tar.gz
+	sha256sums = SET_AFTER_TAGGING
+
+pkgname = last-copy

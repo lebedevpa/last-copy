@@ -1,0 +1,22 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Last Copy
+Upstream-Contact: Pavel Lebedev <14334571+lebedevpa@users.noreply.github.com>
+Source: https://github.com/lebedevpa/last-copy
+
+Files: *
+Copyright: 2026 Pavel Lebedev
+License: GPL-3
+ This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+ License as published by the Free Software Foundation, version 3 of the License.
+ .
+ This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ .
+ On Debian systems, the complete text of the GNU General Public License version 3 can be found in
+ "/usr/share/common-licenses/GPL-3". A copy is also installed as /usr/share/licenses/last-copy/LICENSE.
+
+Comment:
+ The program is built from third-party Rust crates under MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0, MPL-2.0 and
+ similar licenses. Their copyright notices and full license texts are in
+ /usr/share/doc/last-copy/THIRD-PARTY-LICENSES, and the list of crates with versions in
+ /usr/share/doc/last-copy/THIRD-PARTY.md.

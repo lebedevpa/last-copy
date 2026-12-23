@@ -1,0 +1,5 @@
+This file is replaced by the release workflow.
+
+In a released AppImage it holds the copyright files of the Ubuntu packages whose libraries were copied into the
+AppImage, one after another, with the list of files each package contributed. If you are reading this text inside an
+AppImage, that AppImage was not made by the release workflow, and the notices of its bundled libraries are missing.

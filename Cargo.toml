@@ -1,0 +1,10 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/app"]
+
+# Hashing in a debug build would make the tests crawl.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"

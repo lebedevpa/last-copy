@@ -1,0 +1,56 @@
+# Maintainer: Pavel Lebedev <14334571+lebedevpa@users.noreply.github.com>
+pkgname=last-copy
+pkgver=0.9.0
+pkgrel=1
+pkgdesc="See what is left only on the old disk before you give it away"
+arch=('x86_64')
+url="https://github.com/lebedevpa/last-copy"
+license=('GPL-3.0-only')
+depends=('webkit2gtk-4.1' 'gtk3' 'xdg-utils' 'hicolor-icon-theme')
+makedepends=('cargo')
+checkdepends=('nodejs')
+options=('!lto')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+# Set after the tag exists: updpkgsums && makepkg --printsrcinfo > .SRCINFO
+sha256sums=('SET_AFTER_TAGGING')
+
+prepare() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc --print host-tuple)"
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  # no path of the build machine inside the program
+  export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$srcdir=/build --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
+  cargo build --frozen --release -p last-copy
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$srcdir=/build --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
+  cargo test --frozen --release -p lastcopy-core
+  node ui/test.cjs
+  # a package build never has the trial feature: none of its variables may be in the program
+  ! grep -aqE "LASTCOPY_|unattended trials" target/release/last-copy
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 target/release/last-copy "$pkgdir/usr/bin/last-copy"
+  install -Dm644 packaging/last-copy.desktop "$pkgdir/usr/share/applications/last-copy.desktop"
+  install -Dm644 packaging/io.github.lebedevpa.LastCopy.metainfo.xml "$pkgdir/usr/share/metainfo/io.github.lebedevpa.LastCopy.metainfo.xml"
+  for s in 16 32 48 64 128 256 512; do
+    install -Dm644 "packaging/icon-$s.png" "$pkgdir/usr/share/icons/hicolor/${s}x${s}/apps/last-copy.png"
+  done
+  install -Dm644 packaging/io.github.lebedevpa.LastCopy.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/last-copy.svg"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 THIRD-PARTY-LICENSES "$pkgdir/usr/share/licenses/$pkgname/THIRD-PARTY-LICENSES"
+  install -Dm644 THIRD-PARTY.md "$pkgdir/usr/share/doc/$pkgname/THIRD-PARTY.md"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

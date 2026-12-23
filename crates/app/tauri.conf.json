@@ -1,0 +1,73 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "last-copy",
+  "version": "0.9.0",
+  "identifier": "io.github.lebedevpa.LastCopy",
+  "build": {
+    "frontendDist": "../../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Last Copy",
+        "width": 860,
+        "height": 700,
+        "minWidth": 620,
+        "minHeight": 520
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self'; img-src 'self' data: thumb:; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "deb",
+      "appimage"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/64x64.png",
+      "icons/128x128.png",
+      "icons/256x256.png",
+      "icons/512x512.png",
+      "icons/icon.png"
+    ],
+    "category": "Utility",
+    "shortDescription": "See what is left only on the old disk",
+    "longDescription": "Before you give away, sell or throw out an old computer or disk, Last Copy shows which files exist only there. It compares the files themselves, reads the two places you pick without changing them, and can copy what is missing into a new folder, reading every copy back.",
+    "license": "GPL-3.0-only",
+    "copyright": "Copyright (c) 2026 Pavel Lebedev",
+    "publisher": "Pavel Lebedev",
+    "homepage": "https://github.com/lebedevpa/last-copy",
+    "linux": {
+      "deb": {
+        "desktopTemplate": "../../packaging/last-copy.desktop",
+        "section": "utils",
+        "files": {
+          "/usr/share/metainfo/io.github.lebedevpa.LastCopy.metainfo.xml": "../../packaging/io.github.lebedevpa.LastCopy.metainfo.xml",
+          "/usr/share/licenses/last-copy/LICENSE": "../../LICENSE",
+          "/usr/share/doc/last-copy/copyright": "../../packaging/debian-copyright",
+          "/usr/share/doc/last-copy/THIRD-PARTY-LICENSES": "../../THIRD-PARTY-LICENSES",
+          "/usr/share/doc/last-copy/THIRD-PARTY.md": "../../THIRD-PARTY.md"
+        },
+        "depends": [
+          "xdg-utils"
+        ]
+      },
+      "appimage": {
+        "bundleMediaFramework": false,
+        "files": {
+          "/usr/share/metainfo/io.github.lebedevpa.LastCopy.metainfo.xml": "../../packaging/io.github.lebedevpa.LastCopy.metainfo.xml",
+          "/usr/share/licenses/last-copy/LICENSE": "../../LICENSE",
+          "/usr/share/doc/last-copy/THIRD-PARTY-LICENSES": "../../THIRD-PARTY-LICENSES",
+          "/usr/share/doc/last-copy/THIRD-PARTY.md": "../../THIRD-PARTY.md",
+          "/usr/share/doc/last-copy/BUNDLED-LIBRARIES": "../../packaging/appimage/BUNDLED-LIBRARIES"
+        }
+      }
+    }
+  }
+}
