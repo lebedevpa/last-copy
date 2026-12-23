@@ -19,7 +19,12 @@ What is pinned and what is not:
 - Rust crates are pinned by `Cargo.lock`;
 - **not pinned by us:** to make an AppImage, the Tauri bundler (2.11.1) downloads `AppRun`, `linuxdeploy` and the `linuxdeploy` AppImage plugin at build time, by address, not by hash; its GTK and GStreamer plugin scripts are part of the bundler itself. The system libraries copied into the AppImage come from Ubuntu 22.04's packages on the day of the build.
 
-License notices in the packages: every package carries `LICENSE` and `THIRD-PARTY-LICENSES` (notices and full texts for the Rust crates in the program, made by `tools/licenses.py`). The .deb also has a Debian `copyright` file. For the AppImage the workflow finds, for every library copied into it, the Ubuntu package it came from, puts those packages' copyright files into the AppImage as `BUNDLED-LIBRARIES`, and stops if one library cannot be traced to a package (`tools/bundled_copyright.py`). That last step has only been tried on invented folders, never on a real AppImage.
+License notices in the packages:
+
+- every package carries `LICENSE` and `THIRD-PARTY-LICENSES`: the notices and full license texts of the Rust crates in the program, taken by `tools/licenses.py` from the files each crate ships, at any depth of its source. The tests regenerate the file and compare it byte for byte;
+- the .deb also has a Debian `copyright` file;
+- the .deb and the AppImage contain one file that is not built here: `libgsttauriasset.so`, a small GStreamer plugin that the packaging tool carries ready-made and adds to every package. Last Copy does not use it. `GSTREAMER-PLUGIN-NOTICE` says where it comes from and carries its license and the notices of the crates in its own lock file (`tools/plugin_notice.py`). The plugin was not rebuilt from its source here; the workflow checks that the file in the package is the one the notice describes, by SHA-256. The Arch package is built by cargo alone and does not contain it;
+- for the AppImage the workflow finds, for every library copied into it, the Ubuntu package it came from, and puts those packages' copyright files into the AppImage as `BUNDLED-LIBRARIES` (`tools/bundled_copyright.py`). A library counts as a package's file only if it has the same bytes or, when the bundling tool rewrote its search path, the same Build ID; the same name is not enough. One library that cannot be traced stops the build. The AppImage's own starter and runtime come from the AppImage project; their notices were not collected. This step has only been tried on invented folders, never on a real AppImage.
 
 What was checked before the first release, and what was not:
 

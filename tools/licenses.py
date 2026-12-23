@@ -2,18 +2,21 @@
 """Writes THIRD-PARTY-LICENSES: the license texts and notices of every crate that goes into the Linux program.
 
     python3 tools/licenses.py > THIRD-PARTY-LICENSES        # needs cargo, and the crates' sources (cargo fetch)
-    python3 tools/licenses.py --check THIRD-PARTY-LICENSES  # the list of crates in the file still matches Cargo.lock
+    python3 tools/licenses.py --check THIRD-PARTY-LICENSES  # the file is byte for byte what this script writes now
 
-The texts are the files each crate ships (LICENSE*, COPYING*, NOTICE*, UNLICENSE*, COPYRIGHT*). Identical texts are
-printed once, with the crates they belong to. A crate that ships no such file is listed with the license it declares
-and its authors, and the standard text of that license is added from the system's SPDX collection."""
+The texts are the files each crate ships, at any depth of its source (LICENSE*, COPYING*, NOTICE*, UNLICENSE*,
+COPYRIGHT*): a crate may carry a notice for a part of itself in a folder of its own. Identical texts are printed
+once, with the crates and files they belong to. A crate that ships no such file is listed with the license it
+declares and its authors, and the standard text of that license is added (tools/license-texts, or the wording kept
+in this script for licenses whose text names the holder)."""
 import hashlib, json, os, re, subprocess, sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
 TARGET = "x86_64-unknown-linux-gnu"
 NAMES = re.compile(r"^(licen[sc]e|copying|notice|unlicense|copyright)", re.I)
-SPDX = "/usr/share/licenses/spdx"
+TEXTS = os.path.join(HERE, "license-texts")
 
-# Licenses whose text names the copyright holder and so is not in the system's collection: the standard wording.
+# Licenses whose text names the copyright holder: the standard wording.
 TEMPLATES = {
 "MIT": """MIT License
 
@@ -60,14 +63,16 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.""",
 }
 
-def crates():
-    meta = json.loads(subprocess.run(["cargo", "metadata", "--format-version", "1", "--locked", "--filter-platform", TARGET],
-                                     check=True, capture_output=True, text=True).stdout)
+def crates(manifest=None, root="last-copy"):
+    """Every crate the package `root` is built from for Linux, except what only its tests use."""
+    cmd = ["cargo", "metadata", "--format-version", "1", "--locked", "--filter-platform", TARGET]
+    if manifest: cmd += ["--manifest-path", manifest]
+    meta = json.loads(subprocess.run(cmd, check=True, capture_output=True, text=True).stdout)
     by_id = {p["id"]: p for p in meta["packages"]}
     nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
-    root = next(p["id"] for p in meta["packages"] if p["name"] == "last-copy")
-    seen, todo = set(), [root]
-    while todo:                                     # everything the program is built from, except what only tests use
+    start = next(p["id"] for p in meta["packages"] if p["name"] == root)
+    seen, todo = set(), [start]
+    while todo:
         cur = todo.pop()
         if cur in seen: continue
         seen.add(cur)
@@ -79,37 +84,33 @@ def crates():
 def line(p):
     return "%s %s" % (p["name"], p["version"])
 
-def main():
-    if len(sys.argv) == 3 and sys.argv[1] == "--check":
-        have = set(re.findall(r"^  - (\S+ \S+)", open(sys.argv[2], encoding="utf-8").read(), re.M))
-        want = {line(p) for p in crates()}
-        if have != want:
-            print("missing in the file:", sorted(want - have), "\nno longer used:", sorted(have - want), file=sys.stderr)
-            sys.exit(1)
-        print("%d crates, the file matches Cargo.lock" % len(want))
-        return
-    texts, order, bare = {}, [], []
-    for p in crates():
+def notices(folder):
+    """License and notice files of one crate, at any depth, as paths relative to the crate."""
+    found = []
+    for cur, dirs, files in os.walk(folder):
+        dirs[:] = sorted(d for d in dirs if d not in ("target", ".git"))
+        found += [os.path.relpath(os.path.join(cur, f), folder) for f in sorted(files) if NAMES.match(f)]
+    return sorted(found)
+
+def standard(license_id):
+    if license_id in TEMPLATES: return TEMPLATES[license_id]
+    path = os.path.join(TEXTS, license_id + ".txt")
+    if os.path.exists(path): return open(path, encoding="utf-8").read().strip()
+    raise SystemExit("no standard text for %s" % license_id)
+
+def sections(packages):
+    """The body: every distinct text once with its crates, then the crates that ship none."""
+    texts, order, bare, out = {}, [], [], []
+    for p in packages:
         folder = os.path.dirname(p["manifest_path"])
-        files = sorted(f for f in os.listdir(folder) if NAMES.match(f) and os.path.isfile(os.path.join(folder, f)))
-        if not files:
-            bare.append(p)
+        files = notices(folder)
+        if not files: bare.append(p)
         for f in files:
             body = open(os.path.join(folder, f), encoding="utf-8", errors="replace").read().replace("\r\n", "\n").strip()
             key = hashlib.sha256(re.sub(r"\s+", " ", body).encode()).hexdigest()
             if key not in texts:
                 texts[key] = (body, []); order.append(key)
             texts[key][1].append((p, f))
-    out = []
-    out.append("Last Copy: licenses and notices of the third-party code it is built from")
-    out.append("=" * 76)
-    out.append("")
-    out.append("Last Copy itself is under the GNU General Public License, version 3 only (see LICENSE).")
-    out.append("The program is built from the Rust crates below. Each text is printed once, followed by the crates")
-    out.append("that ship it. Where a crate offers a choice of licenses, all the texts it ships are here.")
-    out.append("At run time the program uses the system's WebKitGTK 4.1, GTK 3 and their libraries; a package that")
-    out.append("carries copies of those libraries (the AppImage) lists them in a file of its own.")
-    out.append("")
     for n, key in enumerate(order, 1):
         body, users = texts[key]
         out.append("-" * 76)
@@ -125,20 +126,36 @@ def main():
         ids = set()
         for p in bare:
             out.append("  - %s  (%s)  %s" % (line(p), p.get("license") or "?", "; ".join(p.get("authors") or []) or "authors not named"))
-            ids.update(re.findall(r"[A-Za-z0-9.\-]+", (p.get("license") or "").replace(" WITH ", "-WITH-")))
+            ids.update(i for i in re.split(r"\s+(?:OR|AND)\s+|/", (p.get("license") or "").replace("(", "").replace(")", "")) if i)
         out.append("-" * 76)
-        for i in sorted(ids - {"OR", "AND"}):
-            path = os.path.join(SPDX, i.replace("-WITH-", " WITH ").split(" WITH ")[0] + ".txt")
-            if i in TEMPLATES:
-                body = TEMPLATES[i]
-            elif os.path.exists(path):
-                body = open(path, encoding="utf-8").read().strip()
-            else:
-                print("no standard text for %s" % i, file=sys.stderr); sys.exit(1)
+        for i in sorted(ids):
             out.append("Standard text of %s (the copyright holders are the authors named above):" % i)
-            out.append(body)
+            out.append(standard(i.split(" WITH ")[0]))
             out.append("")
-    print("\n".join(out))
+    return out
+
+def document():
+    out = ["Last Copy: licenses and notices of the third-party code it is built from", "=" * 76, "",
+           "Last Copy itself is under the GNU General Public License, version 3 only (see LICENSE).",
+           "The program is built from the Rust crates below. Each text is printed once, followed by the crates",
+           "that ship it. Where a crate offers a choice of licenses, all the texts it ships are here.",
+           "At run time the program uses the system's WebKitGTK 4.1, GTK 3 and their libraries. Two more files",
+           "cover what a package carries besides the program: GSTREAMER-PLUGIN-NOTICE (a small prebuilt plugin",
+           "that the packaging tool adds) and, in the AppImage, BUNDLED-LIBRARIES (the libraries copied into it).", ""]
+    return "\n".join(out + sections(crates())) + "\n"
+
+def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--check":
+        have, want = open(sys.argv[2], encoding="utf-8").read(), document()
+        if have != want:
+            a, b = have.splitlines(), want.splitlines()
+            at = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+            print("%s is not what this script writes now. First difference at line %d:\n  file:   %s\n  script: %s" % (
+                sys.argv[2], at + 1, a[at] if at < len(a) else "(end)", b[at] if at < len(b) else "(end)"), file=sys.stderr)
+            sys.exit(1)
+        print("%d crates, the file is byte for byte what the script writes" % len(set(re.findall(r"^  - (\S+ \S+)  \(", want, re.M))))
+        return
+    sys.stdout.write(document())
 
 if __name__ == "__main__":
     main()

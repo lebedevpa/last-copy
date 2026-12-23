@@ -81,4 +81,4 @@ What this does not replace: time in real use by people other than its author. Th
 
 ## License
 
-GPL-3.0-only, see [LICENSE](LICENSE). The libraries it is built from: the list is in [THIRD-PARTY.md](THIRD-PARTY.md), their notices and full license texts in [THIRD-PARTY-LICENSES](THIRD-PARTY-LICENSES).
+GPL-3.0-only, see [LICENSE](LICENSE). The libraries it is built from: the list is in [THIRD-PARTY.md](THIRD-PARTY.md), their notices and full license texts in [THIRD-PARTY-LICENSES](THIRD-PARTY-LICENSES). The .deb and the AppImage also carry one small ready-made plugin from the packaging tool, described in [packaging/GSTREAMER-PLUGIN-NOTICE](packaging/GSTREAMER-PLUGIN-NOTICE).

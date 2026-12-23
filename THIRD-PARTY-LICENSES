@@ -4,11 +4,12 @@ Last Copy: licenses and notices of the third-party code it is built from
 Last Copy itself is under the GNU General Public License, version 3 only (see LICENSE).
 The program is built from the Rust crates below. Each text is printed once, followed by the crates
 that ship it. Where a crate offers a choice of licenses, all the texts it ships are here.
-At run time the program uses the system's WebKitGTK 4.1, GTK 3 and their libraries; a package that
-carries copies of those libraries (the AppImage) lists them in a file of its own.
+At run time the program uses the system's WebKitGTK 4.1, GTK 3 and their libraries. Two more files
+cover what a package carries besides the program: GSTREAMER-PLUGIN-NOTICE (a small prebuilt plugin
+that the packaging tool adds) and, in the AppImage, BUNDLED-LIBRARIES (the libraries copied into it).
 
 ----------------------------------------------------------------------------
-Text 1 of 165. Shipped by:
+Text 1 of 170. Shipped by:
   - adler2 2.0.1  (0BSD OR MIT OR Apache-2.0; file LICENSE-0BSD)
 ----------------------------------------------------------------------------
 Copyright (C) Jonas Schievink <jonasschievink@gmail.com>
@@ -25,7 +26,7 @@ AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT
 OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 2 of 165. Shipped by:
+Text 2 of 170. Shipped by:
   - adler2 2.0.1  (0BSD OR MIT OR Apache-2.0; file LICENSE-APACHE)
   - cargo-platform 0.3.3  (MIT OR Apache-2.0; file LICENSE-APACHE)
   - proc-macro-crate 3.5.0  (MIT OR Apache-2.0; file LICENSE-APACHE)
@@ -233,7 +234,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 ----------------------------------------------------------------------------
-Text 3 of 165. Shipped by:
+Text 3 of 170. Shipped by:
   - adler2 2.0.1  (0BSD OR MIT OR Apache-2.0; file LICENSE-MIT)
   - anyhow 1.0.105  (MIT OR Apache-2.0; file LICENSE-MIT)
   - async-channel 2.5.0  (Apache-2.0 OR MIT; file LICENSE-MIT)
@@ -328,7 +329,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 4 of 165. Shipped by:
+Text 4 of 170. Shipped by:
   - aho-corasick 1.1.5  (Unlicense OR MIT; file COPYING)
   - byteorder 1.5.1  (Unlicense OR MIT; file COPYING)
   - memchr 2.8.4  (Unlicense OR MIT; file COPYING)
@@ -340,7 +341,7 @@ This project is dual-licensed under the Unlicense and MIT licenses.
 You may use this code under the terms of either license.
 
 ----------------------------------------------------------------------------
-Text 5 of 165. Shipped by:
+Text 5 of 170. Shipped by:
   - aho-corasick 1.1.5  (Unlicense OR MIT; file LICENSE-MIT)
   - byteorder 1.5.1  (Unlicense OR MIT; file LICENSE-MIT)
   - byteorder-lite 0.1.0  (Unlicense OR MIT; file LICENSE-MIT)
@@ -370,7 +371,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 6 of 165. Shipped by:
+Text 6 of 170. Shipped by:
   - aho-corasick 1.1.5  (Unlicense OR MIT; file UNLICENSE)
   - byteorder 1.5.1  (Unlicense OR MIT; file UNLICENSE)
   - byteorder-lite 0.1.0  (Unlicense OR MIT; file UNLICENSE)
@@ -404,7 +405,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 For more information, please refer to <http://unlicense.org/>
 
 ----------------------------------------------------------------------------
-Text 7 of 165. Shipped by:
+Text 7 of 170. Shipped by:
   - alloc-no-stdlib 3.0.0  (BSD-3-Clause; file LICENSE)
   - brotli 9.1.6  (BSD-3-Clause AND MIT; file LICENSE.BSD-3-Clause)
   - brotli-decompressor 6.4.2  (BSD-3-Clause/MIT; file LICENSE)
@@ -423,7 +424,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ----------------------------------------------------------------------------
-Text 8 of 165. Shipped by:
+Text 8 of 170. Shipped by:
   - anyhow 1.0.105  (MIT OR Apache-2.0; file LICENSE-APACHE)
   - constant_time_eq 0.6.2  (CC0-1.0 OR MIT-0 OR Apache-2.0; file LICENSE-APACHE)
   - dtoa 1.0.11  (MIT OR Apache-2.0; file LICENSE-APACHE)
@@ -650,7 +651,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 END OF TERMS AND CONDITIONS
 
 ----------------------------------------------------------------------------
-Text 9 of 165. Shipped by:
+Text 9 of 170. Shipped by:
   - arrayvec 0.7.9  (MIT OR Apache-2.0; file LICENSE-APACHE)
   - async-channel 2.5.0  (Apache-2.0 OR MIT; file LICENSE-APACHE)
   - autocfg 1.5.2  (Apache-2.0 OR MIT; file LICENSE-APACHE)
@@ -942,7 +943,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 ----------------------------------------------------------------------------
-Text 10 of 165. Shipped by:
+Text 10 of 170. Shipped by:
   - arrayvec 0.7.9  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) Ulrik Sverdrup "bluss" 2015-2023
@@ -972,7 +973,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 11 of 165. Shipped by:
+Text 11 of 170. Shipped by:
   - atk 0.19.0  (MIT; file COPYRIGHT)
   - cairo-rs 0.22.11  (MIT; file COPYRIGHT)
   - gdk 0.19.0  (MIT; file COPYRIGHT)
@@ -1001,7 +1002,7 @@ LGPL or other licenses. For more information check the license of each GNOME
 library.
 
 ----------------------------------------------------------------------------
-Text 12 of 165. Shipped by:
+Text 12 of 170. Shipped by:
   - autocfg 1.5.2  (Apache-2.0 OR MIT; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2018 Josh Stone
@@ -1031,7 +1032,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 13 of 165. Shipped by:
+Text 13 of 170. Shipped by:
   - base64 0.23.1  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 The MIT License (MIT)
@@ -1057,7 +1058,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 14 of 165. Shipped by:
+Text 14 of 170. Shipped by:
   - bit-set 0.11.1  (Apache-2.0 OR MIT; file LICENSE-MIT)
   - bit-vec 0.10.2  (Apache-2.0 OR MIT; file LICENSE-MIT)
 ----------------------------------------------------------------------------
@@ -1088,7 +1089,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 15 of 165. Shipped by:
+Text 15 of 170. Shipped by:
   - bitflags 2.13.2  (MIT OR Apache-2.0; file LICENSE-MIT)
   - glob 0.3.4  (MIT OR Apache-2.0; file LICENSE-MIT)
   - log 0.4.35  (MIT OR Apache-2.0; file LICENSE-MIT)
@@ -1124,7 +1125,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 16 of 165. Shipped by:
+Text 16 of 170. Shipped by:
   - blake3 1.8.9  (CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception; file LICENSE_A2)
 ----------------------------------------------------------------------------
 Apache License
@@ -1330,7 +1331,7 @@ Apache License
    limitations under the License.
 
 ----------------------------------------------------------------------------
-Text 17 of 165. Shipped by:
+Text 17 of 170. Shipped by:
   - blake3 1.8.9  (CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception; file LICENSE_A2LLVM)
 ----------------------------------------------------------------------------
 Apache License
@@ -1553,7 +1554,7 @@ the License, but only in their entirety and only with respect to the Combined
 Software.
 
 ----------------------------------------------------------------------------
-Text 18 of 165. Shipped by:
+Text 18 of 170. Shipped by:
   - blake3 1.8.9  (CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception; file LICENSE_CC0)
   - constant_time_eq 0.6.2  (CC0-1.0 OR MIT-0 OR Apache-2.0; file LICENSE-CC0)
   - dunce 1.0.5  (CC0-1.0 OR MIT-0 OR Apache-2.0; file LICENSE)
@@ -1681,7 +1682,7 @@ express Statement of Purpose.
     this CC0 or use of the Work.
 
 ----------------------------------------------------------------------------
-Text 19 of 165. Shipped by:
+Text 19 of 170. Shipped by:
   - block-buffer 0.12.3  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2018-2025 The RustCrypto Project Developers
@@ -1711,7 +1712,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 20 of 165. Shipped by:
+Text 20 of 170. Shipped by:
   - brotli 9.1.6  (BSD-3-Clause AND MIT; file LICENSE.MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors.
@@ -1735,7 +1736,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 21 of 165. Shipped by:
+Text 21 of 170. Shipped by:
   - bytemuck 1.25.2  (Zlib OR Apache-2.0 OR MIT; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 MIT License
@@ -1749,7 +1750,7 @@ The above copyright notice and this permission notice (including the next paragr
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 22 of 165. Shipped by:
+Text 22 of 170. Shipped by:
   - bytemuck 1.25.2  (Zlib OR Apache-2.0 OR MIT; file LICENSE-ZLIB)
 ----------------------------------------------------------------------------
 Copyright (c) 2019 Daniel "Lokathor" Gee.
@@ -1765,7 +1766,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 
 ----------------------------------------------------------------------------
-Text 23 of 165. Shipped by:
+Text 23 of 170. Shipped by:
   - bytes 1.12.2  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 Copyright (c) 2018 Carl Lerche
@@ -1795,7 +1796,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 24 of 165. Shipped by:
+Text 24 of 170. Shipped by:
   - cargo_toml 1.0.1  (Apache-2.0 OR MIT; file LICENSE)
 ----------------------------------------------------------------------------
 © Kornel Lesiński
@@ -2002,7 +2003,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 25 of 165. Shipped by:
+Text 25 of 170. Shipped by:
   - cc 1.15.0  (MIT OR Apache-2.0; file LICENSE-MIT)
   - cfg-if 1.0.5  (MIT OR Apache-2.0; file LICENSE-MIT)
   - find-msvc-tools 0.1.18  (MIT OR Apache-2.0; file LICENSE-MIT)
@@ -2036,7 +2037,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 26 of 165. Shipped by:
+Text 26 of 170. Shipped by:
   - cfb 0.14.0  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 MIT License
@@ -2062,7 +2063,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 27 of 165. Shipped by:
+Text 27 of 170. Shipped by:
   - cfg-expr 0.20.11  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2019 Embark Studios
@@ -2092,7 +2093,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 28 of 165. Shipped by:
+Text 28 of 170. Shipped by:
   - color_quant 1.1.0  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 The MIT License (MIT)
@@ -2118,7 +2119,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 29 of 165. Shipped by:
+Text 29 of 170. Shipped by:
   - const-oid 0.10.3  (Apache-2.0 OR MIT; file LICENSE-MIT)
   - cpufeatures 0.3.2  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
@@ -2149,7 +2150,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 30 of 165. Shipped by:
+Text 30 of 170. Shipped by:
   - constant_time_eq 0.6.2  (CC0-1.0 OR MIT-0 OR Apache-2.0; file LICENSE-MIT0)
 ----------------------------------------------------------------------------
 Permission is hereby granted, free of charge, to any person obtaining a
@@ -2168,7 +2169,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 31 of 165. Shipped by:
+Text 31 of 170. Shipped by:
   - cookie 0.18.4  (MIT OR Apache-2.0; file LICENSE-APACHE)
 ----------------------------------------------------------------------------
 Apache License
@@ -2375,7 +2376,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 ----------------------------------------------------------------------------
-Text 32 of 165. Shipped by:
+Text 32 of 170. Shipped by:
   - cookie 0.18.4  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2017 Sergio Benitez
@@ -2406,7 +2407,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 33 of 165. Shipped by:
+Text 33 of 170. Shipped by:
   - crc32fast 1.5.6  (MIT OR Apache-2.0; file LICENSE-APACHE)
   - ctor 1.0.15  (Apache-2.0 OR MIT; file LICENSE-APACHE)
   - dpi 0.1.2  (Apache-2.0 AND MIT; file LICENSE)
@@ -2617,7 +2618,7 @@ Apache License
    limitations under the License.
 
 ----------------------------------------------------------------------------
-Text 34 of 165. Shipped by:
+Text 34 of 170. Shipped by:
   - crc32fast 1.5.6  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 MIT License
@@ -2643,7 +2644,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 35 of 165. Shipped by:
+Text 35 of 170. Shipped by:
   - crossbeam-channel 0.5.17  (MIT OR Apache-2.0; file LICENSE-MIT)
   - crossbeam-utils 0.8.23  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
@@ -2676,7 +2677,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 36 of 165. Shipped by:
+Text 36 of 170. Shipped by:
   - crossbeam-channel 0.5.17  (MIT OR Apache-2.0; file LICENSE-THIRD-PARTY)
 ----------------------------------------------------------------------------
 ===============================================================================
@@ -3274,7 +3275,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 ----------------------------------------------------------------------------
-Text 37 of 165. Shipped by:
+Text 37 of 170. Shipped by:
   - crypto-common 0.2.2  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2021-2026 RustCrypto Developers
@@ -3304,7 +3305,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 38 of 165. Shipped by:
+Text 38 of 170. Shipped by:
   - cssparser 0.38.0  (MPL-2.0; file LICENSE)
   - cssparser-macros 0.7.1  (MPL-2.0; file LICENSE)
   - dtoa-short 0.3.5  (MPL-2.0; file LICENSE)
@@ -3684,7 +3685,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 
 ----------------------------------------------------------------------------
-Text 39 of 165. Shipped by:
+Text 39 of 170. Shipped by:
   - darling 0.24.1  (MIT; file LICENSE)
   - darling_core 0.24.1  (MIT; file LICENSE)
   - darling_macro 0.24.1  (MIT; file LICENSE)
@@ -3712,7 +3713,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 40 of 165. Shipped by:
+Text 40 of 170. Shipped by:
   - dbus 0.9.12  (Apache-2.0/MIT; file LICENSE-APACHE)
   - libdbus-sys 0.2.7  (Apache-2.0/MIT; file LICENSE-APACHE)
 ----------------------------------------------------------------------------
@@ -3919,7 +3920,7 @@ Apache License
    limitations under the License.
 
 ----------------------------------------------------------------------------
-Text 41 of 165. Shipped by:
+Text 41 of 170. Shipped by:
   - dbus 0.9.12  (Apache-2.0/MIT; file LICENSE-MIT)
   - libdbus-sys 0.2.7  (Apache-2.0/MIT; file LICENSE-MIT)
 ----------------------------------------------------------------------------
@@ -3944,7 +3945,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 42 of 165. Shipped by:
+Text 42 of 170. Shipped by:
   - deranged 0.5.9  (MIT OR Apache-2.0; file LICENSE-Apache)
 ----------------------------------------------------------------------------
 Apache License
@@ -4150,7 +4151,7 @@ Apache License
    limitations under the License.
 
 ----------------------------------------------------------------------------
-Text 43 of 165. Shipped by:
+Text 43 of 170. Shipped by:
   - deranged 0.5.9  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2024 Jacob Pratt et al.
@@ -4174,7 +4175,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 44 of 165. Shipped by:
+Text 44 of 170. Shipped by:
   - derive_more 2.1.1  (MIT; file LICENSE)
   - derive_more-impl 2.1.1  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
@@ -4201,7 +4202,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 45 of 165. Shipped by:
+Text 45 of 170. Shipped by:
   - digest 0.11.3  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2017-2025 RustCrypto Developers
@@ -4232,7 +4233,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 46 of 165. Shipped by:
+Text 46 of 170. Shipped by:
   - dirs 7.0.0  (MIT OR Apache-2.0; file LICENSE-APACHE)
   - dirs-sys 0.5.0  (MIT OR Apache-2.0; file LICENSE-APACHE)
 ----------------------------------------------------------------------------
@@ -4412,7 +4413,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
    of your accepting any such warranty or additional liability.
 
 ----------------------------------------------------------------------------
-Text 47 of 165. Shipped by:
+Text 47 of 170. Shipped by:
   - dirs 7.0.0  (MIT OR Apache-2.0; file LICENSE-MIT)
   - dirs-sys 0.5.0  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
@@ -4437,7 +4438,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 48 of 165. Shipped by:
+Text 48 of 170. Shipped by:
   - dom_query 0.30.1  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 MIT License
@@ -4469,7 +4470,7 @@ derived from the "nipper" project (https://github.com/importcjj/nipper),
 developed by Chen Jiaju, licensed under the MIT License and the Apache License 2.0 (dual licensed).
 
 ----------------------------------------------------------------------------
-Text 49 of 165. Shipped by:
+Text 49 of 170. Shipped by:
   - dpi 0.1.2  (Apache-2.0 AND MIT; file LICENSE-LIBM-MIT)
 ----------------------------------------------------------------------------
 rust-lang/libm as a whole is available for use under the MIT license:
@@ -4525,7 +4526,7 @@ have been licensed under extremely permissive terms.
 ------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------
-Text 50 of 165. Shipped by:
+Text 50 of 170. Shipped by:
   - embed-resource 3.0.12  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 The MIT License (MIT)
@@ -4551,7 +4552,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 51 of 165. Shipped by:
+Text 51 of 170. Shipped by:
   - equivalent 1.0.3  (Apache-2.0 OR MIT; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2016--2023
@@ -4581,7 +4582,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 52 of 165. Shipped by:
+Text 52 of 170. Shipped by:
   - fax 0.2.7  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 Copyright © 2021 The pdf-rs contributers.
@@ -4593,7 +4594,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 53 of 165. Shipped by:
+Text 53 of 170. Shipped by:
   - fdeflate 0.3.7  (MIT OR Apache-2.0; file LICENSE-MIT)
   - half 2.7.1  (MIT OR Apache-2.0; file LICENSE-MIT)
   - ident_case 1.0.1  (MIT/Apache-2.0; file LICENSE)
@@ -4627,7 +4628,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 54 of 165. Shipped by:
+Text 54 of 170. Shipped by:
   - field-offset 0.3.7  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 MIT License
@@ -4653,7 +4654,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 55 of 165. Shipped by:
+Text 55 of 170. Shipped by:
   - flate2 1.1.11  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2014-2026 Alex Crichton
@@ -4683,7 +4684,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 56 of 165. Shipped by:
+Text 56 of 170. Shipped by:
   - fnv 1.0.7  (Apache-2.0 / MIT; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2017 Contributors
@@ -4713,7 +4714,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 57 of 165. Shipped by:
+Text 57 of 170. Shipped by:
   - foldhash 0.2.0  (Zlib; file LICENSE)
 ----------------------------------------------------------------------------
 Copyright (c) 2024 Orson Peters
@@ -4737,7 +4738,7 @@ the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 
 ----------------------------------------------------------------------------
-Text 58 of 165. Shipped by:
+Text 58 of 170. Shipped by:
   - form_urlencoded 1.2.3  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2013-2016 The rust-url developers
@@ -4767,7 +4768,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 59 of 165. Shipped by:
+Text 59 of 170. Shipped by:
   - futures-channel 0.3.34  (MIT OR Apache-2.0; file LICENSE-APACHE)
   - futures-core 0.3.34  (MIT OR Apache-2.0; file LICENSE-APACHE)
   - futures-executor 0.3.34  (MIT OR Apache-2.0; file LICENSE-APACHE)
@@ -4981,7 +4982,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 ----------------------------------------------------------------------------
-Text 60 of 165. Shipped by:
+Text 60 of 170. Shipped by:
   - futures-channel 0.3.34  (MIT OR Apache-2.0; file LICENSE-MIT)
   - futures-core 0.3.34  (MIT OR Apache-2.0; file LICENSE-MIT)
   - futures-executor 0.3.34  (MIT OR Apache-2.0; file LICENSE-MIT)
@@ -5019,7 +5020,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 61 of 165. Shipped by:
+Text 61 of 170. Shipped by:
   - getrandom 0.3.4  (MIT OR Apache-2.0; file LICENSE-APACHE)
   - getrandom 0.4.4  (MIT OR Apache-2.0; file LICENSE-APACHE)
 ----------------------------------------------------------------------------
@@ -5226,7 +5227,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 ----------------------------------------------------------------------------
-Text 62 of 165. Shipped by:
+Text 62 of 170. Shipped by:
   - getrandom 0.3.4  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2018-2025 The rust-random Project Developers
@@ -5257,7 +5258,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 63 of 165. Shipped by:
+Text 63 of 170. Shipped by:
   - getrandom 0.4.4  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2018-2026 The rust-random Project Developers
@@ -5288,7 +5289,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 64 of 165. Shipped by:
+Text 64 of 170. Shipped by:
   - gif 0.14.2  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 The MIT License (MIT)
@@ -5314,7 +5315,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 65 of 165. Shipped by:
+Text 65 of 170. Shipped by:
   - hashbrown 0.12.3  (MIT OR Apache-2.0; file LICENSE-MIT)
   - hashbrown 0.17.2  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
@@ -5345,7 +5346,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 66 of 165. Shipped by:
+Text 66 of 170. Shipped by:
   - heck 0.5.0  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2015 The Rust Project Developers
@@ -5375,7 +5376,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 67 of 165. Shipped by:
+Text 67 of 170. Shipped by:
   - html5ever 0.40.1  (MIT OR Apache-2.0; file LICENSE-MIT)
   - markup5ever 0.40.0  (MIT OR Apache-2.0; file LICENSE-MIT)
   - web_atoms 0.3.0  (MIT OR Apache-2.0; file LICENSE-MIT)
@@ -5407,7 +5408,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 68 of 165. Shipped by:
+Text 68 of 170. Shipped by:
   - http 1.6.0  (MIT OR Apache-2.0; file LICENSE-APACHE)
 ----------------------------------------------------------------------------
 Apache License
@@ -5613,7 +5614,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 ----------------------------------------------------------------------------
-Text 69 of 165. Shipped by:
+Text 69 of 170. Shipped by:
   - http 1.6.0  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2017 http-rs authors
@@ -5643,7 +5644,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 70 of 165. Shipped by:
+Text 70 of 170. Shipped by:
   - hybrid-array 0.4.16  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2022-2026 The RustCrypto Project Developers
@@ -5673,7 +5674,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 71 of 165. Shipped by:
+Text 71 of 170. Shipped by:
   - ico 0.6.0  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 MIT License
@@ -5699,7 +5700,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 72 of 165. Shipped by:
+Text 72 of 170. Shipped by:
   - icu_collections 2.4.0  (Unicode-3.0; file LICENSE)
   - icu_locale_core 2.4.0  (Unicode-3.0; file LICENSE)
   - icu_normalizer 2.4.0  (Unicode-3.0; file LICENSE)
@@ -5767,7 +5768,7 @@ Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
 ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 
 ----------------------------------------------------------------------------
-Text 73 of 165. Shipped by:
+Text 73 of 170. Shipped by:
   - idna 1.1.0  (MIT OR Apache-2.0; file LICENSE-MIT)
   - percent-encoding 2.3.2  (MIT OR Apache-2.0; file LICENSE-MIT)
   - url 2.5.9  (MIT OR Apache-2.0; file LICENSE-MIT)
@@ -5799,7 +5800,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 74 of 165. Shipped by:
+Text 74 of 170. Shipped by:
   - idna_adapter 1.2.2  (Apache-2.0 OR MIT; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) The rust-url developers
@@ -5829,7 +5830,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 75 of 165. Shipped by:
+Text 75 of 170. Shipped by:
   - indexmap 1.9.3  (Apache-2.0 OR MIT; file LICENSE-MIT)
   - indexmap 2.15.0  (Apache-2.0 OR MIT; file LICENSE-MIT)
 ----------------------------------------------------------------------------
@@ -5860,7 +5861,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 76 of 165. Shipped by:
+Text 76 of 170. Shipped by:
   - infer 0.22.0  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 MIT License
@@ -5886,7 +5887,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 77 of 165. Shipped by:
+Text 77 of 170. Shipped by:
   - javascriptcore-rs 2.1.0  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 The MIT License (MIT)
@@ -5913,7 +5914,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 78 of 165. Shipped by:
+Text 78 of 170. Shipped by:
   - javascriptcore-rs-sys 2.1.0  (MIT; file LICENSE)
   - soup3 0.9.0  (MIT; file LICENSE)
   - soup3-sys 0.9.0  (MIT; file LICENSE)
@@ -5941,7 +5942,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 79 of 165. Shipped by:
+Text 79 of 170. Shipped by:
   - json-patch 5.0.0  (MIT/Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 MIT License
@@ -5967,7 +5968,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 80 of 165. Shipped by:
+Text 80 of 170. Shipped by:
   - jsonptr 0.8.2  (MIT OR Apache-2.0; file LICENSE-APACHE)
 ----------------------------------------------------------------------------
 Apache License
@@ -6173,7 +6174,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 ----------------------------------------------------------------------------
-Text 81 of 165. Shipped by:
+Text 81 of 170. Shipped by:
   - jsonptr 0.8.2  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 MIT License
@@ -6199,7 +6200,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 82 of 165. Shipped by:
+Text 82 of 170. Shipped by:
   - keyboard-types 0.8.3  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2017 Pyfisch
@@ -6223,7 +6224,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 83 of 165. Shipped by:
+Text 83 of 170. Shipped by:
   - libappindicator 0.10.0  (Apache-2.0 OR MIT; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 MIT License
@@ -6250,7 +6251,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 84 of 165. Shipped by:
+Text 84 of 170. Shipped by:
   - libc 0.2.192  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) The Rust Project Developers
@@ -6280,7 +6281,591 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 85 of 165. Shipped by:
+Text 85 of 170. Shipped by:
+  - libdbus-sys 0.2.7  (Apache-2.0/MIT; file vendor/dbus/COPYING)
+----------------------------------------------------------------------------
+dbus is licensed to you under your choice of the Academic Free
+License version 2.1, or the GNU General Public License version 2
+(or, at your option any later version).
+
+Both licenses are included here. Some of the standalone binaries are
+under the GPL only; in particular, but not limited to,
+tools/dbus-cleanup-sockets.c and test/decode-gcov.c. Each source code
+file is marked with the proper copyright information - if you find a
+file that isn't marked please bring it to our attention.
+
+The Academic Free License
+v. 2.1
+
+This Academic Free License (the "License") applies to any original work of authorship (the "Original Work") whose owner (the "Licensor") has placed the following notice immediately following the copyright notice for the Original Work:
+
+Licensed under the Academic Free License version 2.1
+
+1) Grant of Copyright License. Licensor hereby grants You a
+world-wide, royalty-free, non-exclusive, perpetual, sublicenseable
+license to do the following:
+
+a) to reproduce the Original Work in copies;
+
+b) to prepare derivative works ("Derivative Works") based upon the Original Work;
+
+c) to distribute copies of the Original Work and Derivative Works to the public;
+
+d) to perform the Original Work publicly; and
+
+e) to display the Original Work publicly.
+
+2) Grant of Patent License. Licensor hereby grants You a world-wide,
+royalty-free, non-exclusive, perpetual, sublicenseable license, under
+patent claims owned or controlled by the Licensor that are embodied in
+the Original Work as furnished by the Licensor, to make, use, sell and
+offer for sale the Original Work and Derivative Works.
+
+3) Grant of Source Code License. The term "Source Code" means the
+preferred form of the Original Work for making modifications to it and
+all available documentation describing how to modify the Original
+Work. Licensor hereby agrees to provide a machine-readable copy of the
+Source Code of the Original Work along with each copy of the Original
+Work that Licensor distributes. Licensor reserves the right to satisfy
+this obligation by placing a machine-readable copy of the Source Code
+in an information repository reasonably calculated to permit
+inexpensive and convenient access by You for as long as Licensor
+continues to distribute the Original Work, and by publishing the
+address of that information repository in a notice immediately
+following the copyright notice that applies to the Original Work.
+
+4) Exclusions From License Grant. Neither the names of Licensor, nor
+the names of any contributors to the Original Work, nor any of their
+trademarks or service marks, may be used to endorse or promote
+products derived from this Original Work without express prior written
+permission of the Licensor. Nothing in this License shall be deemed to
+grant any rights to trademarks, copyrights, patents, trade secrets or
+any other intellectual property of Licensor except as expressly stated
+herein. No patent license is granted to make, use, sell or offer to
+sell embodiments of any patent claims other than the licensed claims
+defined in Section 2. No right is granted to the trademarks of
+Licensor even if such marks are included in the Original Work. Nothing
+in this License shall be interpreted to prohibit Licensor from
+licensing under different terms from this License any Original Work
+that Licensor otherwise would have a right to license.
+
+5) This section intentionally omitted.
+
+6) Attribution Rights. You must retain, in the Source Code of any
+Derivative Works that You create, all copyright, patent or trademark
+notices from the Source Code of the Original Work, as well as any
+notices of licensing and any descriptive text identified therein as an
+"Attribution Notice." You must cause the Source Code for any
+Derivative Works that You create to carry a prominent Attribution
+Notice reasonably calculated to inform recipients that You have
+modified the Original Work.
+
+7) Warranty of Provenance and Disclaimer of Warranty. Licensor
+warrants that the copyright in and to the Original Work and the patent
+rights granted herein by Licensor are owned by the Licensor or are
+sublicensed to You under the terms of this License with the permission
+of the contributor(s) of those copyrights and patent rights. Except as
+expressly stated in the immediately proceeding sentence, the Original
+Work is provided under this License on an "AS IS" BASIS and WITHOUT
+WARRANTY, either express or implied, including, without limitation,
+the warranties of NON-INFRINGEMENT, MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. THE ENTIRE RISK AS TO THE QUALITY OF THE ORIGINAL
+WORK IS WITH YOU. This DISCLAIMER OF WARRANTY constitutes an essential
+part of this License. No license to Original Work is granted hereunder
+except under this disclaimer.
+
+8) Limitation of Liability. Under no circumstances and under no legal
+theory, whether in tort (including negligence), contract, or
+otherwise, shall the Licensor be liable to any person for any direct,
+indirect, special, incidental, or consequential damages of any
+character arising as a result of this License or the use of the
+Original Work including, without limitation, damages for loss of
+goodwill, work stoppage, computer failure or malfunction, or any and
+all other commercial damages or losses. This limitation of liability
+shall not apply to liability for death or personal injury resulting
+from Licensor's negligence to the extent applicable law prohibits such
+limitation. Some jurisdictions do not allow the exclusion or
+limitation of incidental or consequential damages, so this exclusion
+and limitation may not apply to You.
+
+9) Acceptance and Termination. If You distribute copies of the
+Original Work or a Derivative Work, You must make a reasonable effort
+under the circumstances to obtain the express assent of recipients to
+the terms of this License. Nothing else but this License (or another
+written agreement between Licensor and You) grants You permission to
+create Derivative Works based upon the Original Work or to exercise
+any of the rights granted in Section 1 herein, and any attempt to do
+so except under the terms of this License (or another written
+agreement between Licensor and You) is expressly prohibited by
+U.S. copyright law, the equivalent laws of other countries, and by
+international treaty. Therefore, by exercising any of the rights
+granted to You in Section 1 herein, You indicate Your acceptance of
+this License and all of its terms and conditions.
+
+10) Termination for Patent Action. This License shall terminate
+automatically and You may no longer exercise any of the rights granted
+to You by this License as of the date You commence an action,
+including a cross-claim or counterclaim, against Licensor or any
+licensee alleging that the Original Work infringes a patent. This
+termination provision shall not apply for an action alleging patent
+infringement by combinations of the Original Work with other software
+or hardware.
+
+11) Jurisdiction, Venue and Governing Law. Any action or suit relating
+to this License may be brought only in the courts of a jurisdiction
+wherein the Licensor resides or in which Licensor conducts its primary
+business, and under the laws of that jurisdiction excluding its
+conflict-of-law provisions. The application of the United Nations
+Convention on Contracts for the International Sale of Goods is
+expressly excluded. Any use of the Original Work outside the scope of
+this License or after its termination shall be subject to the
+requirements and penalties of the U.S. Copyright Act, 17 U.S.C. Â§ 101
+et seq., the equivalent laws of other countries, and international
+treaty. This section shall survive the termination of this License.
+
+12) Attorneys Fees. In any action to enforce the terms of this License
+or seeking damages relating thereto, the prevailing party shall be
+entitled to recover its costs and expenses, including, without
+limitation, reasonable attorneys' fees and costs incurred in
+connection with such action, including any appeal of such action. This
+section shall survive the termination of this License.
+
+13) Miscellaneous. This License represents the complete agreement
+concerning the subject matter hereof. If any provision of this License
+is held to be unenforceable, such provision shall be reformed only to
+the extent necessary to make it enforceable.
+
+14) Definition of "You" in This License. "You" throughout this
+License, whether in upper or lower case, means an individual or a
+legal entity exercising rights under, and complying with all of the
+terms of, this License. For legal entities, "You" includes any entity
+that controls, is controlled by, or is under common control with
+you. For purposes of this definition, "control" means (i) the power,
+direct or indirect, to cause the direction or management of such
+entity, whether by contract or otherwise, or (ii) ownership of fifty
+percent (50%) or more of the outstanding shares, or (iii) beneficial
+ownership of such entity.
+
+15) Right to Use. You may use the Original Work in all ways not
+otherwise restricted or conditioned by this License or by law, and
+Licensor promises not to interfere with or be responsible for such
+uses by You.
+
+This license is Copyright (C) 2003-2004 Lawrence E. Rosen. All rights
+reserved. Permission is hereby granted to copy and distribute this
+license without modification. This license may not be modified without
+the express written permission of its copyright owner.
+
+
+-- 
+END OF ACADEMIC FREE LICENSE. The following is intended to describe the essential 
+differences between the Academic Free License (AFL) version 1.0 and other 
+open source licenses:
+
+The Academic Free License is similar to the BSD, MIT, UoI/NCSA and Apache 
+licenses in many respects but it is intended to solve a few problems with 
+those licenses.
+    
+* The AFL is written so as to make it clear what software is being 
+licensed (by the inclusion of a statement following the copyright notice 
+in the software). This way, the license functions better than a template 
+license. The BSD, MIT and UoI/NCSA licenses apply to unidentified software.
+    
+* The AFL contains a complete copyright grant to the software. The BSD 
+and Apache licenses are vague and incomplete in that respect.
+    
+* The AFL contains a complete patent grant to the software. The BSD, MIT, 
+UoI/NCSA and Apache licenses rely on an implied patent license and contain 
+no explicit patent grant.
+    
+* The AFL makes it clear that no trademark rights are granted to the 
+licensor's trademarks. The Apache license contains such a provision, but the 
+BSD, MIT and UoI/NCSA licenses do not.
+    
+* The AFL includes the warranty by the licensor that it either owns the 
+copyright or that it is distributing the software under a license. None of 
+the other licenses contain that warranty. All other warranties are disclaimed, 
+as is the case for the other licenses.
+
+* The AFL is itself copyrighted (with the right granted to copy and distribute 
+without modification). This ensures that the owner of the copyright to the 
+license will control changes. The Apache license contains a copyright notice, 
+but the BSD, MIT and UoI/NCSA licenses do not. 
+--
+START OF GNU GENERAL PUBLIC LICENSE
+--
+
+		    GNU GENERAL PUBLIC LICENSE
+		       Version 2, June 1991
+
+ Copyright (C) 1989, 1991 Free Software Foundation, Inc.
+ 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+
+ Everyone is permitted to copy and distribute verbatim copies
+ of this license document, but changing it is not allowed.
+
+			    Preamble
+
+  The licenses for most software are designed to take away your
+freedom to share and change it.  By contrast, the GNU General Public
+License is intended to guarantee your freedom to share and change free
+software--to make sure the software is free for all its users.  This
+General Public License applies to most of the Free Software
+Foundation's software and to any other program whose authors commit to
+using it.  (Some other Free Software Foundation software is covered by
+the GNU Library General Public License instead.)  You can apply it to
+your programs, too.
+
+  When we speak of free software, we are referring to freedom, not
+price.  Our General Public Licenses are designed to make sure that you
+have the freedom to distribute copies of free software (and charge for
+this service if you wish), that you receive source code or can get it
+if you want it, that you can change the software or use pieces of it
+in new free programs; and that you know you can do these things.
+
+  To protect your rights, we need to make restrictions that forbid
+anyone to deny you these rights or to ask you to surrender the rights.
+These restrictions translate to certain responsibilities for you if you
+distribute copies of the software, or if you modify it.
+
+  For example, if you distribute copies of such a program, whether
+gratis or for a fee, you must give the recipients all the rights that
+you have.  You must make sure that they, too, receive or can get the
+source code.  And you must show them these terms so they know their
+rights.
+
+  We protect your rights with two steps: (1) copyright the software, and
+(2) offer you this license which gives you legal permission to copy,
+distribute and/or modify the software.
+
+  Also, for each author's protection and ours, we want to make certain
+that everyone understands that there is no warranty for this free
+software.  If the software is modified by someone else and passed on, we
+want its recipients to know that what they have is not the original, so
+that any problems introduced by others will not reflect on the original
+authors' reputations.
+
+  Finally, any free program is threatened constantly by software
+patents.  We wish to avoid the danger that redistributors of a free
+program will individually obtain patent licenses, in effect making the
+program proprietary.  To prevent this, we have made it clear that any
+patent must be licensed for everyone's free use or not licensed at all.
+
+  The precise terms and conditions for copying, distribution and
+modification follow.
+
+		    GNU GENERAL PUBLIC LICENSE
+   TERMS AND CONDITIONS FOR COPYING, DISTRIBUTION AND MODIFICATION
+
+  0. This License applies to any program or other work which contains
+a notice placed by the copyright holder saying it may be distributed
+under the terms of this General Public License.  The "Program", below,
+refers to any such program or work, and a "work based on the Program"
+means either the Program or any derivative work under copyright law:
+that is to say, a work containing the Program or a portion of it,
+either verbatim or with modifications and/or translated into another
+language.  (Hereinafter, translation is included without limitation in
+the term "modification".)  Each licensee is addressed as "you".
+
+Activities other than copying, distribution and modification are not
+covered by this License; they are outside its scope.  The act of
+running the Program is not restricted, and the output from the Program
+is covered only if its contents constitute a work based on the
+Program (independent of having been made by running the Program).
+Whether that is true depends on what the Program does.
+
+  1. You may copy and distribute verbatim copies of the Program's
+source code as you receive it, in any medium, provided that you
+conspicuously and appropriately publish on each copy an appropriate
+copyright notice and disclaimer of warranty; keep intact all the
+notices that refer to this License and to the absence of any warranty;
+and give any other recipients of the Program a copy of this License
+along with the Program.
+
+You may charge a fee for the physical act of transferring a copy, and
+you may at your option offer warranty protection in exchange for a fee.
+
+  2. You may modify your copy or copies of the Program or any portion
+of it, thus forming a work based on the Program, and copy and
+distribute such modifications or work under the terms of Section 1
+above, provided that you also meet all of these conditions:
+
+    a) You must cause the modified files to carry prominent notices
+    stating that you changed the files and the date of any change.
+
+    b) You must cause any work that you distribute or publish, that in
+    whole or in part contains or is derived from the Program or any
+    part thereof, to be licensed as a whole at no charge to all third
+    parties under the terms of this License.
+
+    c) If the modified program normally reads commands interactively
+    when run, you must cause it, when started running for such
+    interactive use in the most ordinary way, to print or display an
+    announcement including an appropriate copyright notice and a
+    notice that there is no warranty (or else, saying that you provide
+    a warranty) and that users may redistribute the program under
+    these conditions, and telling the user how to view a copy of this
+    License.  (Exception: if the Program itself is interactive but
+    does not normally print such an announcement, your work based on
+    the Program is not required to print an announcement.)
+
+These requirements apply to the modified work as a whole.  If
+identifiable sections of that work are not derived from the Program,
+and can be reasonably considered independent and separate works in
+themselves, then this License, and its terms, do not apply to those
+sections when you distribute them as separate works.  But when you
+distribute the same sections as part of a whole which is a work based
+on the Program, the distribution of the whole must be on the terms of
+this License, whose permissions for other licensees extend to the
+entire whole, and thus to each and every part regardless of who wrote it.
+
+Thus, it is not the intent of this section to claim rights or contest
+your rights to work written entirely by you; rather, the intent is to
+exercise the right to control the distribution of derivative or
+collective works based on the Program.
+
+In addition, mere aggregation of another work not based on the Program
+with the Program (or with a work based on the Program) on a volume of
+a storage or distribution medium does not bring the other work under
+the scope of this License.
+
+  3. You may copy and distribute the Program (or a work based on it,
+under Section 2) in object code or executable form under the terms of
+Sections 1 and 2 above provided that you also do one of the following:
+
+    a) Accompany it with the complete corresponding machine-readable
+    source code, which must be distributed under the terms of Sections
+    1 and 2 above on a medium customarily used for software interchange; or,
+
+    b) Accompany it with a written offer, valid for at least three
+    years, to give any third party, for a charge no more than your
+    cost of physically performing source distribution, a complete
+    machine-readable copy of the corresponding source code, to be
+    distributed under the terms of Sections 1 and 2 above on a medium
+    customarily used for software interchange; or,
+
+    c) Accompany it with the information you received as to the offer
+    to distribute corresponding source code.  (This alternative is
+    allowed only for noncommercial distribution and only if you
+    received the program in object code or executable form with such
+    an offer, in accord with Subsection b above.)
+
+The source code for a work means the preferred form of the work for
+making modifications to it.  For an executable work, complete source
+code means all the source code for all modules it contains, plus any
+associated interface definition files, plus the scripts used to
+control compilation and installation of the executable.  However, as a
+special exception, the source code distributed need not include
+anything that is normally distributed (in either source or binary
+form) with the major components (compiler, kernel, and so on) of the
+operating system on which the executable runs, unless that component
+itself accompanies the executable.
+
+If distribution of executable or object code is made by offering
+access to copy from a designated place, then offering equivalent
+access to copy the source code from the same place counts as
+distribution of the source code, even though third parties are not
+compelled to copy the source along with the object code.
+
+  4. You may not copy, modify, sublicense, or distribute the Program
+except as expressly provided under this License.  Any attempt
+otherwise to copy, modify, sublicense or distribute the Program is
+void, and will automatically terminate your rights under this License.
+However, parties who have received copies, or rights, from you under
+this License will not have their licenses terminated so long as such
+parties remain in full compliance.
+
+  5. You are not required to accept this License, since you have not
+signed it.  However, nothing else grants you permission to modify or
+distribute the Program or its derivative works.  These actions are
+prohibited by law if you do not accept this License.  Therefore, by
+modifying or distributing the Program (or any work based on the
+Program), you indicate your acceptance of this License to do so, and
+all its terms and conditions for copying, distributing or modifying
+the Program or works based on it.
+
+  6. Each time you redistribute the Program (or any work based on the
+Program), the recipient automatically receives a license from the
+original licensor to copy, distribute or modify the Program subject to
+these terms and conditions.  You may not impose any further
+restrictions on the recipients' exercise of the rights granted herein.
+You are not responsible for enforcing compliance by third parties to
+this License.
+
+  7. If, as a consequence of a court judgment or allegation of patent
+infringement or for any other reason (not limited to patent issues),
+conditions are imposed on you (whether by court order, agreement or
+otherwise) that contradict the conditions of this License, they do not
+excuse you from the conditions of this License.  If you cannot
+distribute so as to satisfy simultaneously your obligations under this
+License and any other pertinent obligations, then as a consequence you
+may not distribute the Program at all.  For example, if a patent
+license would not permit royalty-free redistribution of the Program by
+all those who receive copies directly or indirectly through you, then
+the only way you could satisfy both it and this License would be to
+refrain entirely from distribution of the Program.
+
+If any portion of this section is held invalid or unenforceable under
+any particular circumstance, the balance of the section is intended to
+apply and the section as a whole is intended to apply in other
+circumstances.
+
+It is not the purpose of this section to induce you to infringe any
+patents or other property right claims or to contest validity of any
+such claims; this section has the sole purpose of protecting the
+integrity of the free software distribution system, which is
+implemented by public license practices.  Many people have made
+generous contributions to the wide range of software distributed
+through that system in reliance on consistent application of that
+system; it is up to the author/donor to decide if he or she is willing
+to distribute software through any other system and a licensee cannot
+impose that choice.
+
+This section is intended to make thoroughly clear what is believed to
+be a consequence of the rest of this License.
+
+  8. If the distribution and/or use of the Program is restricted in
+certain countries either by patents or by copyrighted interfaces, the
+original copyright holder who places the Program under this License
+may add an explicit geographical distribution limitation excluding
+those countries, so that distribution is permitted only in or among
+countries not thus excluded.  In such case, this License incorporates
+the limitation as if written in the body of this License.
+
+  9. The Free Software Foundation may publish revised and/or new versions
+of the General Public License from time to time.  Such new versions will
+be similar in spirit to the present version, but may differ in detail to
+address new problems or concerns.
+
+Each version is given a distinguishing version number.  If the Program
+specifies a version number of this License which applies to it and "any
+later version", you have the option of following the terms and conditions
+either of that version or of any later version published by the Free
+Software Foundation.  If the Program does not specify a version number of
+this License, you may choose any version ever published by the Free Software
+Foundation.
+
+  10. If you wish to incorporate parts of the Program into other free
+programs whose distribution conditions are different, write to the author
+to ask for permission.  For software which is copyrighted by the Free
+Software Foundation, write to the Free Software Foundation; we sometimes
+make exceptions for this.  Our decision will be guided by the two goals
+of preserving the free status of all derivatives of our free software and
+of promoting the sharing and reuse of software generally.
+
+			    NO WARRANTY
+
+  11. BECAUSE THE PROGRAM IS LICENSED FREE OF CHARGE, THERE IS NO WARRANTY
+FOR THE PROGRAM, TO THE EXTENT PERMITTED BY APPLICABLE LAW.  EXCEPT WHEN
+OTHERWISE STATED IN WRITING THE COPYRIGHT HOLDERS AND/OR OTHER PARTIES
+PROVIDE THE PROGRAM "AS IS" WITHOUT WARRANTY OF ANY KIND, EITHER EXPRESSED
+OR IMPLIED, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.  THE ENTIRE RISK AS
+TO THE QUALITY AND PERFORMANCE OF THE PROGRAM IS WITH YOU.  SHOULD THE
+PROGRAM PROVE DEFECTIVE, YOU ASSUME THE COST OF ALL NECESSARY SERVICING,
+REPAIR OR CORRECTION.
+
+  12. IN NO EVENT UNLESS REQUIRED BY APPLICABLE LAW OR AGREED TO IN WRITING
+WILL ANY COPYRIGHT HOLDER, OR ANY OTHER PARTY WHO MAY MODIFY AND/OR
+REDISTRIBUTE THE PROGRAM AS PERMITTED ABOVE, BE LIABLE TO YOU FOR DAMAGES,
+INCLUDING ANY GENERAL, SPECIAL, INCIDENTAL OR CONSEQUENTIAL DAMAGES ARISING
+OUT OF THE USE OR INABILITY TO USE THE PROGRAM (INCLUDING BUT NOT LIMITED
+TO LOSS OF DATA OR DATA BEING RENDERED INACCURATE OR LOSSES SUSTAINED BY
+YOU OR THIRD PARTIES OR A FAILURE OF THE PROGRAM TO OPERATE WITH ANY OTHER
+PROGRAMS), EVEN IF SUCH HOLDER OR OTHER PARTY HAS BEEN ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGES.
+
+		     END OF TERMS AND CONDITIONS
+
+	    How to Apply These Terms to Your New Programs
+
+  If you develop a new program, and you want it to be of the greatest
+possible use to the public, the best way to achieve this is to make it
+free software which everyone can redistribute and change under these terms.
+
+  To do so, attach the following notices to the program.  It is safest
+to attach them to the start of each source file to most effectively
+convey the exclusion of warranty; and each file should have at least
+the "copyright" line and a pointer to where the full notice is found.
+
+    <one line to give the program's name and a brief idea of what it does.>
+    Copyright (C) <year>  <name of author>
+
+    This program is free software; you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation; either version 2 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program; if not, write to the Free Software
+    Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+
+
+Also add information on how to contact you by electronic and paper mail.
+
+If the program is interactive, make it output a short notice like this
+when it starts in an interactive mode:
+
+    Gnomovision version 69, Copyright (C) year name of author
+    Gnomovision comes with ABSOLUTELY NO WARRANTY; for details type `show w'.
+    This is free software, and you are welcome to redistribute it
+    under certain conditions; type `show c' for details.
+
+The hypothetical commands `show w' and `show c' should show the appropriate
+parts of the General Public License.  Of course, the commands you use may
+be called something other than `show w' and `show c'; they could even be
+mouse-clicks or menu items--whatever suits your program.
+
+You should also get your employer (if you work as a programmer) or your
+school, if any, to sign a "copyright disclaimer" for the program, if
+necessary.  Here is a sample; alter the names:
+
+  Yoyodyne, Inc., hereby disclaims all copyright interest in the program
+  `Gnomovision' (which makes passes at compilers) written by James Hacker.
+
+  <signature of Ty Coon>, 1 April 1989
+  Ty Coon, President of Vice
+
+This General Public License does not permit incorporating your program into
+proprietary programs.  If your program is a subroutine library, you may
+consider it more useful to permit linking proprietary applications with the
+library.  If this is what you want to do, use the GNU Library General
+Public License instead of this License.
+
+----------------------------------------------------------------------------
+Text 86 of 170. Shipped by:
+  - libdbus-sys 0.2.7  (Apache-2.0/MIT; file vendor/dbus/cmake/modules/COPYING-CMAKE-SCRIPTS)
+----------------------------------------------------------------------------
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+3. The name of the author may not be used to endorse or promote products
+   derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
+IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT,
+INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+----------------------------------------------------------------------------
+Text 87 of 170. Shipped by:
   - libloading 0.9.1  (ISC; file LICENSE)
 ----------------------------------------------------------------------------
 Copyright © 2015, Simonas Kazlauskas
@@ -6297,7 +6882,7 @@ NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE US
 THIS SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 86 of 165. Shipped by:
+Text 88 of 170. Shipped by:
   - lock_api 0.4.14  (MIT OR Apache-2.0; file LICENSE-MIT)
   - parking_lot 0.12.5  (MIT OR Apache-2.0; file LICENSE-MIT)
   - parking_lot_core 0.9.12  (MIT OR Apache-2.0; file LICENSE-MIT)
@@ -6330,7 +6915,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 87 of 165. Shipped by:
+Text 89 of 170. Shipped by:
   - memoffset 0.9.1  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 Copyright (c) 2017 Gilad Naaman
@@ -6354,7 +6939,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 88 of 165. Shipped by:
+Text 90 of 170. Shipped by:
   - mime 0.3.18  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2014 Sean McArthur
@@ -6378,7 +6963,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 89 of 165. Shipped by:
+Text 91 of 170. Shipped by:
   - miniz_oxide 0.8.9  (MIT OR Zlib OR Apache-2.0; file LICENSE)
   - miniz_oxide 0.8.9  (MIT OR Zlib OR Apache-2.0; file LICENSE-MIT.md)
   - miniz_oxide 0.9.1  (MIT OR Zlib OR Apache-2.0; file LICENSE)
@@ -6411,7 +6996,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 90 of 165. Shipped by:
+Text 92 of 170. Shipped by:
   - miniz_oxide 0.8.9  (MIT OR Zlib OR Apache-2.0; file LICENSE-ZLIB.md)
   - miniz_oxide 0.9.1  (MIT OR Zlib OR Apache-2.0; file LICENSE-ZLIB.md)
 ----------------------------------------------------------------------------
@@ -6431,7 +7016,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 
 ----------------------------------------------------------------------------
-Text 91 of 165. Shipped by:
+Text 93 of 170. Shipped by:
   - mio 1.2.6  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 Copyright (c) 2014 Carl Lerche and other MIO contributors
@@ -6455,7 +7040,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 92 of 165. Shipped by:
+Text 94 of 170. Shipped by:
   - moxcms 0.8.2  (BSD-3-Clause OR Apache-2.0; file LICENSE-APACHE.md)
   - pxfm 0.2.2  (BSD-3-Clause OR Apache-2.0; file LICENSE-APACHE.md)
 ----------------------------------------------------------------------------
@@ -6662,7 +7247,7 @@ Apache License
    limitations under the License.
 
 ----------------------------------------------------------------------------
-Text 93 of 165. Shipped by:
+Text 95 of 170. Shipped by:
   - moxcms 0.8.2  (BSD-3-Clause OR Apache-2.0; file LICENSE.md)
   - pxfm 0.2.2  (BSD-3-Clause OR Apache-2.0; file LICENSE.md)
 ----------------------------------------------------------------------------
@@ -6694,7 +7279,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ----------------------------------------------------------------------------
-Text 94 of 165. Shipped by:
+Text 96 of 170. Shipped by:
   - muda 0.22.3  (Apache-2.0 OR MIT; file LICENSE-MIT)
   - tray-icon 0.27.0  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
@@ -6721,7 +7306,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 95 of 165. Shipped by:
+Text 97 of 170. Shipped by:
   - muda 0.22.3  (Apache-2.0 OR MIT; file LICENSE.spdx)
 ----------------------------------------------------------------------------
 SPDXVersion: SPDX-2.1
@@ -6745,7 +7330,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/muda.git
 Creator: Person: Daniel Thompson-Yvetot
 
 ----------------------------------------------------------------------------
-Text 96 of 165. Shipped by:
+Text 98 of 170. Shipped by:
   - new_debug_unreachable 1.0.6  (MIT; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2015 Jonathan Reem
@@ -6775,7 +7360,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 97 of 165. Shipped by:
+Text 99 of 170. Shipped by:
   - num-conv 0.2.2  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) Jacob Pratt
@@ -6799,7 +7384,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 98 of 165. Shipped by:
+Text 100 of 170. Shipped by:
   - option-ext 0.2.0  (MPL-2.0; file LICENSE.txt)
 ----------------------------------------------------------------------------
 Mozilla Public License Version 2.0
@@ -7177,7 +7762,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 
 ----------------------------------------------------------------------------
-Text 99 of 165. Shipped by:
+Text 101 of 170. Shipped by:
   - parking 2.2.1  (Apache-2.0 OR MIT; file LICENSE-THIRD-PARTY)
 ----------------------------------------------------------------------------
 ===============================================================================
@@ -7191,7 +7776,7 @@ option. All files in the project carrying such notice may not be
 copied, modified, or distributed except according to those terms.
 
 ----------------------------------------------------------------------------
-Text 100 of 165. Shipped by:
+Text 102 of 170. Shipped by:
   - phf 0.14.0  (MIT; file LICENSE)
   - phf_codegen 0.14.0  (MIT; file LICENSE)
   - phf_generator 0.14.0  (MIT; file LICENSE)
@@ -7220,7 +7805,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 101 of 165. Shipped by:
+Text 103 of 170. Shipped by:
   - plist 1.11.0  (MIT; file LICENCE)
 ----------------------------------------------------------------------------
 Copyright (c) 2015 Edward Barnard
@@ -7244,7 +7829,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 102 of 165. Shipped by:
+Text 104 of 170. Shipped by:
   - png 0.18.1  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2015 nwin
@@ -7274,7 +7859,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 103 of 165. Shipped by:
+Text 105 of 170. Shipped by:
   - powerfmt 0.2.1  (MIT OR Apache-2.0; file LICENSE-Apache)
 ----------------------------------------------------------------------------
 Apache License
@@ -7480,7 +8065,7 @@ Apache License
    limitations under the License.
 
 ----------------------------------------------------------------------------
-Text 104 of 165. Shipped by:
+Text 106 of 170. Shipped by:
   - powerfmt 0.2.1  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2023 Jacob Pratt et al.
@@ -7504,7 +8089,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 105 of 165. Shipped by:
+Text 107 of 170. Shipped by:
   - precomputed-hash 0.1.1  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 MIT License
@@ -7530,7 +8115,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 106 of 165. Shipped by:
+Text 108 of 170. Shipped by:
   - quick-error 2.0.1  (MIT/Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2015 The quick-error Developers
@@ -7554,7 +8139,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 107 of 165. Shipped by:
+Text 109 of 170. Shipped by:
   - quick-xml 0.42.0  (MIT; file LICENSE-MIT.md)
 ----------------------------------------------------------------------------
 The MIT License (MIT)
@@ -7582,7 +8167,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 108 of 165. Shipped by:
+Text 110 of 170. Shipped by:
   - raw-window-handle 0.6.2  (MIT OR Apache-2.0 OR Zlib; file LICENSE-MIT.md)
 ----------------------------------------------------------------------------
 MIT License
@@ -7608,7 +8193,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 109 of 165. Shipped by:
+Text 111 of 170. Shipped by:
   - raw-window-handle 0.6.2  (MIT OR Apache-2.0 OR Zlib; file LICENSE-ZLIB.md)
 ----------------------------------------------------------------------------
 Copyright (c) 2020 Osspial
@@ -7624,7 +8209,69 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 
 ----------------------------------------------------------------------------
-Text 110 of 165. Shipped by:
+Text 112 of 170. Shipped by:
+  - regex-syntax 0.8.12  (MIT OR Apache-2.0; file src/unicode_tables/LICENSE-UNICODE)
+----------------------------------------------------------------------------
+UNICODE, INC. LICENSE AGREEMENT - DATA FILES AND SOFTWARE
+
+Unicode Data Files include all data files under the directories
+http://www.unicode.org/Public/, http://www.unicode.org/reports/,
+http://www.unicode.org/cldr/data/, http://source.icu-project.org/repos/icu/, and
+http://www.unicode.org/utility/trac/browser/.
+
+Unicode Data Files do not include PDF online code charts under the
+directory http://www.unicode.org/Public/.
+
+Software includes any source code published in the Unicode Standard
+or under the directories
+http://www.unicode.org/Public/, http://www.unicode.org/reports/,
+http://www.unicode.org/cldr/data/, http://source.icu-project.org/repos/icu/, and
+http://www.unicode.org/utility/trac/browser/.
+
+NOTICE TO USER: Carefully read the following legal agreement.
+BY DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING UNICODE INC.'S
+DATA FILES ("DATA FILES"), AND/OR SOFTWARE ("SOFTWARE"),
+YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT.
+IF YOU DO NOT AGREE, DO NOT DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE
+THE DATA FILES OR SOFTWARE.
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 1991-2018 Unicode, Inc. All rights reserved.
+Distributed under the Terms of Use in http://www.unicode.org/copyright.html.
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Unicode data files and any associated documentation
+(the "Data Files") or Unicode software and any associated documentation
+(the "Software") to deal in the Data Files or Software
+without restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, and/or sell copies of
+the Data Files or Software, and to permit persons to whom the Data Files
+or Software are furnished to do so, provided that either
+(a) this copyright and permission notice appear with all copies
+of the Data Files or Software, or
+(b) this copyright and permission notice appear in associated
+Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT OF THIRD PARTY RIGHTS.
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS
+NOTICE BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL
+DAMAGES, OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE,
+DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THE DATA FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder
+shall not be used in advertising or otherwise to promote the sale,
+use or other dealings in these Data Files or Software without prior
+written authorization of the copyright holder.
+
+----------------------------------------------------------------------------
+Text 113 of 170. Shipped by:
   - rfd 0.18.0  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 MIT License
@@ -7650,7 +8297,33 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 111 of 165. Shipped by:
+Text 114 of 170. Shipped by:
+  - rfd 0.18.0  (MIT; file src/backend/xdg_desktop_portal/window_identifier/LICENSE)
+----------------------------------------------------------------------------
+MIT License
+
+Copyright (c) 2020 Bilal Elmoussaoui
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+----------------------------------------------------------------------------
+Text 115 of 170. Shipped by:
   - same-file 1.0.6  (Unlicense/MIT; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 The MIT License (MIT)
@@ -7676,7 +8349,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 112 of 165. Shipped by:
+Text 116 of 170. Shipped by:
   - schemars 0.8.22  (MIT; file LICENSE)
   - schemars_derive 0.8.22  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
@@ -7703,7 +8376,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 113 of 165. Shipped by:
+Text 117 of 170. Shipped by:
   - scopeguard 1.2.0  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2016-2019 Ulrik Sverdrup "bluss" and scopeguard developers
@@ -7733,7 +8406,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 114 of 165. Shipped by:
+Text 118 of 170. Shipped by:
   - serde_spanned 1.1.3  (MIT OR Apache-2.0; file LICENSE-APACHE)
   - toml 1.2.3+spec-1.1.0  (MIT OR Apache-2.0; file LICENSE-APACHE)
   - toml_datetime 1.1.3+spec-1.1.0  (MIT OR Apache-2.0; file LICENSE-APACHE)
@@ -7944,7 +8617,7 @@ Apache License
    limitations under the License.
 
 ----------------------------------------------------------------------------
-Text 115 of 165. Shipped by:
+Text 119 of 170. Shipped by:
   - serde_spanned 1.1.3  (MIT OR Apache-2.0; file LICENSE-MIT)
   - toml 1.2.3+spec-1.1.0  (MIT OR Apache-2.0; file LICENSE-MIT)
   - toml_datetime 1.1.3+spec-1.1.0  (MIT OR Apache-2.0; file LICENSE-MIT)
@@ -7973,7 +8646,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 116 of 165. Shipped by:
+Text 120 of 170. Shipped by:
   - serde_with 3.25.0  (MIT OR Apache-2.0; file LICENSE-MIT)
   - serde_with_macros 3.25.0  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
@@ -8004,7 +8677,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 117 of 165. Shipped by:
+Text 121 of 170. Shipped by:
   - serialize-to-javascript 0.1.2  (MIT OR Apache-2.0; file LICENSE-MIT)
   - serialize-to-javascript-impl 0.1.2  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
@@ -8031,7 +8704,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 118 of 165. Shipped by:
+Text 122 of 170. Shipped by:
   - sha2 0.11.3  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2016-2026 The RustCrypto Project Developers
@@ -8064,7 +8737,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 119 of 165. Shipped by:
+Text 123 of 170. Shipped by:
   - shlex 2.0.1  (MIT OR Apache-2.0; file LICENSE-APACHE)
 ----------------------------------------------------------------------------
 Copyright 2015 Nicholas Allegra (comex).
@@ -8082,7 +8755,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 ----------------------------------------------------------------------------
-Text 120 of 165. Shipped by:
+Text 124 of 170. Shipped by:
   - shlex 2.0.1  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 The MIT License (MIT)
@@ -8108,7 +8781,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 121 of 165. Shipped by:
+Text 125 of 170. Shipped by:
   - simd-adler32 0.3.10  (MIT; file LICENSE.md)
 ----------------------------------------------------------------------------
 MIT License
@@ -8134,7 +8807,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 122 of 165. Shipped by:
+Text 126 of 170. Shipped by:
   - siphasher 1.0.5  (MIT OR Apache-2.0; file COPYING)
 ----------------------------------------------------------------------------
 Copyright 2012-2016 The Rust Project Developers.
@@ -8146,7 +8819,7 @@ http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
 option.
 
 ----------------------------------------------------------------------------
-Text 123 of 165. Shipped by:
+Text 127 of 170. Shipped by:
   - slab 0.4.12  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 Copyright (c) 2019 Carl Lerche
@@ -8176,7 +8849,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 124 of 165. Shipped by:
+Text 128 of 170. Shipped by:
   - smallvec 1.16.7  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2018 The Servo Project Developers
@@ -8206,7 +8879,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 125 of 165. Shipped by:
+Text 129 of 170. Shipped by:
   - stable_deref_trait 1.2.1  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2017 Robert Grosse
@@ -8236,13 +8909,13 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 126 of 165. Shipped by:
+Text 130 of 170. Shipped by:
   - static_vcruntime 3.0.0  (MIT OR Apache-2.0 OR Zlib; file LICENSE)
 ----------------------------------------------------------------------------
 MIT OR Apache-2.0 OR Zlib
 
 ----------------------------------------------------------------------------
-Text 127 of 165. Shipped by:
+Text 131 of 170. Shipped by:
   - static_vcruntime 3.0.0  (MIT OR Apache-2.0 OR Zlib; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 MIT License
@@ -8256,7 +8929,7 @@ The above copyright notice and this permission notice (including the next paragr
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 128 of 165. Shipped by:
+Text 132 of 170. Shipped by:
   - static_vcruntime 3.0.0  (MIT OR Apache-2.0 OR Zlib; file LICENSE-ZLIB)
 ----------------------------------------------------------------------------
 Copyright (c) 2021 Chris Denton.
@@ -8272,7 +8945,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 
 ----------------------------------------------------------------------------
-Text 129 of 165. Shipped by:
+Text 133 of 170. Shipped by:
   - string_cache 0.11.0  (MIT OR Apache-2.0; file LICENSE-MIT)
   - string_cache_codegen 0.11.2  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
@@ -8303,7 +8976,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 130 of 165. Shipped by:
+Text 134 of 170. Shipped by:
   - strsim 0.11.1  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 The MIT License (MIT)
@@ -8331,7 +9004,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 131 of 165. Shipped by:
+Text 135 of 170. Shipped by:
   - synstructure 0.14.0  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 Copyright 2016 Nika Layzell
@@ -8343,7 +9016,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 132 of 165. Shipped by:
+Text 136 of 170. Shipped by:
   - tao 0.38.0  (Apache-2.0; file LICENSE.spdx)
 ----------------------------------------------------------------------------
 SPDXVersion: SPDX-2.1
@@ -8366,7 +9039,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/tao.git
 Creator: Person: Daniel Thompson-Yvetot
 
 ----------------------------------------------------------------------------
-Text 133 of 165. Shipped by:
+Text 137 of 170. Shipped by:
   - target-lexicon 0.13.5  (Apache-2.0 WITH LLVM-exception; file LICENSE)
 ----------------------------------------------------------------------------
 Apache License
@@ -8589,7 +9262,7 @@ the License, but only in their entirety and only with respect to the Combined
 Software.
 
 ----------------------------------------------------------------------------
-Text 134 of 165. Shipped by:
+Text 138 of 170. Shipped by:
   - tauri 2.13.1  (Apache-2.0 OR MIT; file LICENSE-MIT)
   - tauri-build 2.8.1  (Apache-2.0 OR MIT; file LICENSE-MIT)
   - tauri-codegen 2.8.1  (Apache-2.0 OR MIT; file LICENSE-MIT)
@@ -8623,7 +9296,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 135 of 165. Shipped by:
+Text 139 of 170. Shipped by:
   - tauri-plugin-dialog 2.9.0  (Apache-2.0 OR MIT; file LICENSE.spdx)
   - tauri-plugin-fs 2.8.0  (Apache-2.0 OR MIT; file LICENSE.spdx)
 ----------------------------------------------------------------------------
@@ -8649,7 +9322,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/tauri.git
 Creator: Person: Daniel Thompson-Yvetot
 
 ----------------------------------------------------------------------------
-Text 136 of 165. Shipped by:
+Text 140 of 170. Shipped by:
   - tauri-winres 0.3.7  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 The MIT License (MIT)
@@ -8682,7 +9355,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 137 of 165. Shipped by:
+Text 141 of 170. Shipped by:
   - tendril 0.5.1  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2015 Keegan McAllister
@@ -8712,7 +9385,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 138 of 165. Shipped by:
+Text 142 of 170. Shipped by:
   - tiff 0.11.3  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 MIT License
@@ -8738,7 +9411,20 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 139 of 165. Shipped by:
+Text 143 of 170. Shipped by:
+  - tiff 0.11.3  (MIT; file tests/COPYRIGHT)
+----------------------------------------------------------------------------
+subsubifd.tif:
+  url: https://data.kitware.com/api/v1/file/hashsum/sha512/372ca32735c8a8fdbe2286dabead9e779da63f10ba81eda84625e5273f76d74ca1a47a978f67e9c00c12f7f72009c7b2c07a641e643bb0c463812f4ae7f15d6e/download
+  credit: https://github.com/DigitalSlideArchive/tifftools/commit/4d00c70dbce828262f86c1431f7c66b1748965ac
+  license: CC0
+usda/*.tif
+  url: https://registry.opendata.aws/naip/index.html
+  credit: NAIP on AWS was accessed on 2026-01-28 from https://registry.opendata.aws/naip.
+  license: Public Domain
+
+----------------------------------------------------------------------------
+Text 144 of 170. Shipped by:
   - time 0.3.55  (MIT OR Apache-2.0; file LICENSE-MIT)
   - time-core 0.1.9  (MIT OR Apache-2.0; file LICENSE-MIT)
   - time-macros 0.2.32  (MIT OR Apache-2.0; file LICENSE-MIT)
@@ -8764,7 +9450,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 140 of 165. Shipped by:
+Text 145 of 170. Shipped by:
   - tokio 1.55.0  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 MIT License
@@ -8790,7 +9476,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 141 of 165. Shipped by:
+Text 146 of 170. Shipped by:
   - tray-icon 0.27.0  (MIT OR Apache-2.0; file LICENSE.spdx)
 ----------------------------------------------------------------------------
 SPDXVersion: SPDX-2.1
@@ -8814,13 +9500,13 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/tray-icon.git
 Creator: Person: Daniel Thompson-Yvetot
 
 ----------------------------------------------------------------------------
-Text 142 of 165. Shipped by:
+Text 147 of 170. Shipped by:
   - typenum 1.20.1  (MIT OR Apache-2.0; file LICENSE)
 ----------------------------------------------------------------------------
 MIT OR Apache-2.0
 
 ----------------------------------------------------------------------------
-Text 143 of 165. Shipped by:
+Text 148 of 170. Shipped by:
   - typenum 1.20.1  (MIT OR Apache-2.0; file LICENSE-APACHE)
 ----------------------------------------------------------------------------
 Apache License
@@ -9026,7 +9712,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 ----------------------------------------------------------------------------
-Text 144 of 165. Shipped by:
+Text 149 of 170. Shipped by:
   - typenum 1.20.1  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 The MIT License (MIT)
@@ -9052,7 +9738,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 145 of 165. Shipped by:
+Text 150 of 170. Shipped by:
   - unicode-ident 1.0.27  ((MIT OR Apache-2.0) AND Unicode-3.0; file LICENSE-UNICODE)
 ----------------------------------------------------------------------------
 UNICODE LICENSE V3
@@ -9096,7 +9782,7 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 
 ----------------------------------------------------------------------------
-Text 146 of 165. Shipped by:
+Text 151 of 170. Shipped by:
   - urlpattern 0.6.0  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 MIT License
@@ -9122,7 +9808,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 147 of 165. Shipped by:
+Text 152 of 170. Shipped by:
   - utf8_iter 1.1.0  (Apache-2.0 OR MIT; file COPYRIGHT)
 ----------------------------------------------------------------------------
 Copyright Mozilla Foundation
@@ -9169,7 +9855,7 @@ licensed under the Apache License, Version 2.0 <LICENSE-APACHE> or
 <LICENSE-MIT> or <http://opensource.org/licenses/MIT>, at your option.
 
 ----------------------------------------------------------------------------
-Text 148 of 165. Shipped by:
+Text 153 of 170. Shipped by:
   - utf8_iter 1.1.0  (Apache-2.0 OR MIT; file LICENSE-MIT)
   - utf_types 1.0.0  (Apache-2.0 OR MIT; file LICENSE-MIT)
 ----------------------------------------------------------------------------
@@ -9200,7 +9886,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 149 of 165. Shipped by:
+Text 154 of 170. Shipped by:
   - utf_types 1.0.0  (Apache-2.0 OR MIT; file COPYRIGHT)
 ----------------------------------------------------------------------------
 Copyright Mozilla Foundation
@@ -9225,7 +9911,7 @@ Test code is dedicated to the Public Domain when so designated (see
 the individual files for PD/CC0-dedicated sections).
 
 ----------------------------------------------------------------------------
-Text 150 of 165. Shipped by:
+Text 155 of 170. Shipped by:
   - uuid 1.29.3  (Apache-2.0 OR MIT; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 Copyright (c) 2014 The Rust Project Developers
@@ -9256,7 +9942,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 151 of 165. Shipped by:
+Text 156 of 170. Shipped by:
   - version-compare 0.2.2  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 Copyright (c) 2017 Tim Visée
@@ -9280,7 +9966,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 152 of 165. Shipped by:
+Text 157 of 170. Shipped by:
   - version_check 0.9.5  (MIT/Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 The MIT License (MIT)
@@ -9304,7 +9990,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 153 of 165. Shipped by:
+Text 158 of 170. Shipped by:
   - web-time 1.1.0  (MIT OR Apache-2.0; file LICENSE-APACHE)
 ----------------------------------------------------------------------------
 Apache License
@@ -9510,7 +10196,7 @@ Apache License
    limitations under the License.
 
 ----------------------------------------------------------------------------
-Text 154 of 165. Shipped by:
+Text 159 of 170. Shipped by:
   - web-time 1.1.0  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 MIT License
@@ -9536,7 +10222,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 155 of 165. Shipped by:
+Text 160 of 170. Shipped by:
   - webkit2gtk 3.1.0  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 Copyright (c) 2016 Boucher, Antoni <bouanto@zoho.com>
@@ -9561,7 +10247,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 156 of 165. Shipped by:
+Text 161 of 170. Shipped by:
   - webkit2gtk-sys 3.1.0  (MIT; file LICENSE)
 ----------------------------------------------------------------------------
 Copyright (c) 2016 Boucher, Antoni <bouanto@zoho.com>
@@ -9584,7 +10270,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 157 of 165. Shipped by:
+Text 162 of 170. Shipped by:
   - weezl 0.1.12  (MIT OR Apache-2.0; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 The MIT License (MIT)
@@ -9610,7 +10296,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 158 of 165. Shipped by:
+Text 163 of 170. Shipped by:
   - wry 0.58.2  (Apache-2.0 OR MIT; file LICENSE-MIT)
 ----------------------------------------------------------------------------
 MIT License
@@ -9636,7 +10322,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 159 of 165. Shipped by:
+Text 164 of 170. Shipped by:
   - wry 0.58.2  (Apache-2.0 OR MIT; file LICENSE.spdx)
 ----------------------------------------------------------------------------
 SPDXVersion: SPDX-2.1
@@ -9661,7 +10347,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/wry.git
 Creator: Person: Daniel Thompson-Yvetot
 
 ----------------------------------------------------------------------------
-Text 160 of 165. Shipped by:
+Text 165 of 170. Shipped by:
   - zerocopy 0.8.66  (BSD-2-Clause OR Apache-2.0 OR MIT; file LICENSE-APACHE)
   - zerocopy-derive 0.8.66  (BSD-2-Clause OR Apache-2.0 OR MIT; file LICENSE-APACHE)
 ----------------------------------------------------------------------------
@@ -9868,7 +10554,7 @@ Apache License
    limitations under the License.
 
 ----------------------------------------------------------------------------
-Text 161 of 165. Shipped by:
+Text 166 of 170. Shipped by:
   - zerocopy 0.8.66  (BSD-2-Clause OR Apache-2.0 OR MIT; file LICENSE-BSD)
   - zerocopy-derive 0.8.66  (BSD-2-Clause OR Apache-2.0 OR MIT; file LICENSE-BSD)
 ----------------------------------------------------------------------------
@@ -9898,7 +10584,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ----------------------------------------------------------------------------
-Text 162 of 165. Shipped by:
+Text 167 of 170. Shipped by:
   - zerocopy 0.8.66  (BSD-2-Clause OR Apache-2.0 OR MIT; file LICENSE-MIT)
   - zerocopy-derive 0.8.66  (BSD-2-Clause OR Apache-2.0 OR MIT; file LICENSE-MIT)
 ----------------------------------------------------------------------------
@@ -9929,7 +10615,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 163 of 165. Shipped by:
+Text 168 of 170. Shipped by:
   - zlib-rs 0.6.10  (Zlib; file LICENSE)
 ----------------------------------------------------------------------------
 (C) 2024 Trifecta Tech Foundation 
@@ -9953,7 +10639,7 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 
 ----------------------------------------------------------------------------
-Text 164 of 165. Shipped by:
+Text 169 of 170. Shipped by:
   - zune-core 0.5.5  (MIT OR Apache-2.0 OR Zlib; file LICENSE-MIT)
   - zune-jpeg 0.5.17  (MIT OR Apache-2.0 OR Zlib; file LICENSE-MIT)
 ----------------------------------------------------------------------------
@@ -9980,7 +10666,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Text 165 of 165. Shipped by:
+Text 170 of 170. Shipped by:
   - zune-core 0.5.5  (MIT OR Apache-2.0 OR Zlib; file LICENSE-ZLIB)
   - zune-jpeg 0.5.17  (MIT OR Apache-2.0 OR Zlib; file LICENSE-ZLIB)
 ----------------------------------------------------------------------------

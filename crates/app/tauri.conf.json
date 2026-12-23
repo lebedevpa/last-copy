@@ -52,7 +52,8 @@
           "/usr/share/licenses/last-copy/LICENSE": "../../LICENSE",
           "/usr/share/doc/last-copy/copyright": "../../packaging/debian-copyright",
           "/usr/share/doc/last-copy/THIRD-PARTY-LICENSES": "../../THIRD-PARTY-LICENSES",
-          "/usr/share/doc/last-copy/THIRD-PARTY.md": "../../THIRD-PARTY.md"
+          "/usr/share/doc/last-copy/THIRD-PARTY.md": "../../THIRD-PARTY.md",
+          "/usr/share/doc/last-copy/GSTREAMER-PLUGIN-NOTICE": "../../packaging/GSTREAMER-PLUGIN-NOTICE"
         },
         "depends": [
           "xdg-utils"
@@ -65,7 +66,8 @@
           "/usr/share/licenses/last-copy/LICENSE": "../../LICENSE",
           "/usr/share/doc/last-copy/THIRD-PARTY-LICENSES": "../../THIRD-PARTY-LICENSES",
           "/usr/share/doc/last-copy/THIRD-PARTY.md": "../../THIRD-PARTY.md",
-          "/usr/share/doc/last-copy/BUNDLED-LIBRARIES": "../../packaging/appimage/BUNDLED-LIBRARIES"
+          "/usr/share/doc/last-copy/BUNDLED-LIBRARIES": "../../packaging/appimage/BUNDLED-LIBRARIES",
+          "/usr/share/doc/last-copy/GSTREAMER-PLUGIN-NOTICE": "../../packaging/GSTREAMER-PLUGIN-NOTICE"
         }
       }
     }

@@ -52,6 +52,10 @@ jobs:
           # the trial feature is off: none of its variables or commands may be in the program
           if strings -n 6 target/release/last-copy | grep -E "LASTCOPY_|unattended trials"; then echo "trial code in a release build"; exit 1; fi
           node ui/test.cjs
+      - name: The ready-made plugin in the .deb is the one its notice describes
+        run: |
+          want=$(grep -o 'SHA-256 [0-9a-f]\{64\}' packaging/GSTREAMER-PLUGIN-NOTICE | cut -d' ' -f2)
+          dpkg-deb --fsys-tarfile target/release/bundle/deb/*.deb | tar -xO ./usr/lib/last-copy/gstreamer-1.0/libgsttauriasset.so | sha256sum | grep -q "^$want "
       - name: Notices of the libraries copied into the AppImage
         run: |
           appdir=$(ls -d target/release/bundle/appimage/*.AppDir)
@@ -68,6 +72,7 @@ jobs:
           doc=squashfs-root/usr/share/doc/last-copy
           cmp "$doc/BUNDLED-LIBRARIES" packaging/appimage/BUNDLED-LIBRARIES
           cmp "$doc/THIRD-PARTY-LICENSES" THIRD-PARTY-LICENSES
+          cmp "$doc/GSTREAMER-PLUGIN-NOTICE" packaging/GSTREAMER-PLUGIN-NOTICE
           cmp squashfs-root/usr/share/licenses/last-copy/LICENSE LICENSE
           # the same libraries are in the second build as in the first
           python3 tools/bundled_copyright.py squashfs-root | cmp - packaging/appimage/BUNDLED-LIBRARIES
@@ -84,6 +89,7 @@ jobs:
           dpkg-deb --contents "last-copy_${v}_amd64.deb"
           dpkg-deb --fsys-tarfile "last-copy_${v}_amd64.deb" | tar -t | grep -q "usr/share/doc/last-copy/copyright"
           dpkg-deb --fsys-tarfile "last-copy_${v}_amd64.deb" | tar -t | grep -q "usr/share/doc/last-copy/THIRD-PARTY-LICENSES"
+          dpkg-deb --fsys-tarfile "last-copy_${v}_amd64.deb" | tar -t | grep -q "usr/share/doc/last-copy/GSTREAMER-PLUGIN-NOTICE"
           sha256sum last-copy_* > SHA256SUMS
           cat SHA256SUMS
       - name: Hand the files to the release job

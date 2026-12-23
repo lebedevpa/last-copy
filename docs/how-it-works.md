@@ -8,7 +8,7 @@
 4. Where a question remains (an old file and a candidate, or two old files that look like copies of each other), both are read to the end. "Found" is said only when every byte of both was read and their BLAKE3 hashes are equal. A sample alone never makes a match.
 5. A larger old file whose size nobody else has is not read to the end: it is "only in the old place" anyway. This is where most of the time is saved.
 
-Before the answer is shown there is a second look. The old place is listed again from the start: an old file that changed, vanished or appeared during the check is listed as "not checked", not as found and not as missing. In the new place only the files that were about to count as twins are looked at again, together with the folders that lead to them. A file that appears in the new place during the check is simply not seen by that check; it cannot produce a false "found", and the next check will see it.
+Before the answer is shown there is a second look. The old place is listed again from the start: an old file that changed, vanished or appeared during the check is listed as "not checked", not as found and not as missing. In the new place only the files that were about to count as twins are looked at again, together with the folders that lead to them. A file added after its folder was listed may be missed until the next check; that cannot produce a false "found".
 
 ## What counts as doubt
 
