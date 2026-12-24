@@ -695,3 +695,85 @@ fn only_the_chosen_heaps_are_collected() {
     let got: Vec<_> = snapshot(&l.got()).into_iter().map(|f| f.0.strip_prefix(l.got()).unwrap().to_string_lossy().into_owned()).collect();
     assert_eq!(got, vec!["keep/a.txt", "keep/b.txt"]);
 }
+
+// File times move in steps (milliseconds on older kernels, a second on HFS+, two on FAT). A file touched a moment
+// before the check may be changed again within the same step, and its stamp would not move. So the check gives
+// such a file time to rest and looks at it once more, before it trusts the stamp.
+
+#[test]
+fn a_file_touched_a_moment_ago_is_given_time_and_a_change_meanwhile_is_seen() {
+    let l = lab();
+    put(&l.new, "a.bin", &stuff(9000, 61));
+    put(&l.new, "b.bin", &stuff(7000, 62));
+    put(&l.old, "b.bin", &stuff(7000, 62));
+    let a = put(&l.old, "a.bin", &stuff(9000, 61));
+    let a2 = a.clone();
+    // Same size, other content, three quarters of a second after the check has started.
+    let hand = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(750));
+        fs::write(&a2, stuff(9000, 63)).unwrap();
+    });
+    let began = std::time::Instant::now();
+    let r = run(&l);
+    hand.join().unwrap();
+    assert!(began.elapsed() >= std::time::Duration::from_millis(900), "the check did not wait for files touched just now");
+    // Never found. Where the disk shows the change (fine file times), the file is "changed during the check". Where
+    // the change fell into the same step of the disk's times and cannot be seen, the file was read after the wait,
+    // as it is now, and is honestly only in the old place.
+    assert_eq!(r.matched, 1);
+    let changed: Vec<_> = r.not_checked.iter().map(|p| (p.kind, p.path.clone())).collect();
+    if changed.is_empty() {
+        assert_eq!(names(&r, &l), vec!["a.bin".to_string()]);
+    } else {
+        assert_eq!(changed, vec![(ProblemKind::Changed, a)]);
+        assert!(r.only_old.is_empty());
+    }
+    accounted(&r);
+}
+
+#[test]
+fn a_twin_touched_a_moment_ago_and_changed_meanwhile_is_no_twin() {
+    let l = lab();
+    put(&l.old, "a.bin", &stuff(9000, 64));
+    let twin = put(&l.new, "a.bin", &stuff(9000, 64));
+    let t = twin.clone();
+    let hand = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(750));
+        fs::write(&t, stuff(9000, 65)).unwrap();
+    });
+    let r = run(&l);
+    hand.join().unwrap();
+    assert_eq!((r.matched, names(&r, &l)), (0, vec!["a.bin".to_string()]));
+    // Seen as changed where the disk shows it; read as it is now where the change fell into the same step of times.
+    let changed: Vec<_> = r.new_problems.iter().map(|p| (p.kind, p.path.clone())).collect();
+    assert!(changed.is_empty() || changed == vec![(ProblemKind::Changed, twin)], "{changed:?}");
+}
+
+#[test]
+fn files_that_have_rested_are_not_waited_for() {
+    let l = lab();
+    put(&l.old, "a.bin", &stuff(9000, 66));
+    put(&l.new, "a.bin", &stuff(9000, 66));
+    std::thread::sleep(std::time::Duration::from_millis(3200));
+    let began = std::time::Instant::now();
+    let r = run(&l);
+    assert!(began.elapsed() < std::time::Duration::from_secs(2), "the check waited though no file was touched lately");
+    assert_eq!(r.matched, 1);
+}
+
+#[test]
+fn the_wait_for_files_touched_a_moment_ago_can_be_cancelled() {
+    let l = lab();
+    put(&l.old, "a.bin", &stuff(9000, 67));
+    let cancel = Arc::new(AtomicBool::new(false));
+    let c = cancel.clone();
+    let hand = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        c.store(true, Ordering::SeqCst);
+    });
+    let began = std::time::Instant::now();
+    let r = check(&l.old, &l.new, &CheckOptions::default(), &cancel, &mut |_| {});
+    hand.join().unwrap();
+    assert!(matches!(r, Err(Error::Cancelled)));
+    assert!(began.elapsed() < std::time::Duration::from_secs(2));
+}

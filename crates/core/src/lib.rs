@@ -27,7 +27,8 @@ pub use hash::{Hash, ReadHook};
 use hash::{Fail, Reader};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use walk::FileEntry;
 pub use walk::Stamp;
 
@@ -284,6 +285,8 @@ fn check_once(old: &Path, new: &Path, opts: &CheckOptions, cancel: &AtomicBool, 
         }
         None => walk::walk(&new_root, old_root.starts_with(&new_root).then_some(old_root.as_path()), true, cancel, &mut |n| say(n, listed, progress))?,
     };
+    // A file touched a moment ago is given time: only then can its stamp tell a later change apart.
+    settle(&[&wo.files, &wn.files], cancel)?;
     rep.new_unfinished = wn.unfinished;
     rep.new_active = wn.active;
 
@@ -469,6 +472,40 @@ fn check_once(old: &Path, new: &Path, opts: &CheckOptions, cancel: &AtomicBool, 
     rep.not_checked.sort_by(|a, b| a.path.cmp(&b.path));
     rep.bytes_read = reader.bytes;
     Ok(rep)
+}
+
+/// How long a file must have been left alone before its stamp is trusted.
+///
+/// A disk keeps file times in steps: a few milliseconds on older Linux kernels, a second on HFS+, two seconds on FAT.
+/// A change that lands in the same step as the one before it leaves both times as they were. So a stamp taken less
+/// than a step after the file was last touched cannot tell "untouched since" from "changed again a moment later".
+/// Once the stamp is older than the longest step, every later change moves it.
+const SETTLE: Duration = Duration::from_secs(3);
+
+fn wall_ns() -> i128 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos() as i128).unwrap_or(0)
+}
+
+/// When a listing holds a file touched within the last moments, the check waits until the newest such time is old
+/// enough. Nothing has been read yet, so whatever a file is after the wait is what gets read, and every change from
+/// then on moves its stamp. Nothing is waited for when no file is that recent. The wait is never longer than twice
+/// SETTLE: a time further ahead than SETTLE is not counted as recent.
+fn settle(lists: &[&[FileEntry]], cancel: &AtomicBool) -> Result<(), Error> {
+    let seen = wall_ns();
+    let near = SETTLE.as_nanos() as i128;
+    let times = lists.iter().flat_map(|l| l.iter()).flat_map(|f| [f.mtime_ns, f.ctime_ns]);
+    let Some(newest) = times.filter(|t| (seen - t).abs() < near).max() else {
+        return Ok(());
+    };
+    let rested = newest + near;
+    let limit = Instant::now() + 2 * SETTLE;
+    while wall_ns() < rested && Instant::now() < limit {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(Error::Cancelled);
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    Ok(())
 }
 
 fn trouble(rep: &mut Report, u: &Unit, is_old: bool, kind: ProblemKind, detail: &str) {
