@@ -777,3 +777,360 @@ fn the_wait_for_files_touched_a_moment_ago_can_be_cancelled() {
     assert!(matches!(r, Err(Error::Cancelled)));
     assert!(began.elapsed() < std::time::Duration::from_secs(2));
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// When is a stamp believed? Not when it is fresh, and not when the clock went back.
+// `shift_wall_for_tests` moves only what this thread reads from the wall clock; the files are untouched.
+
+const SEC: i128 = 1_000_000_000;
+
+/// Runs `f` with the wall clock of this thread set right again afterwards, whatever happens.
+fn with_clock<T>(f: impl FnOnce() -> T) -> T {
+    struct Back;
+    impl Drop for Back {
+        fn drop(&mut self) {
+            shift_wall_for_tests(0);
+        }
+    }
+    let _back = Back;
+    f()
+}
+
+fn rested() {
+    std::thread::sleep(std::time::Duration::from_millis(3200));
+}
+
+#[test]
+fn a_clock_set_back_during_the_check_means_nothing_is_found() {
+    let l = lab();
+    put(&l.old, "a.bin", &stuff(9000, 70));
+    put(&l.new, "a.bin", &stuff(9000, 70));
+    put(&l.old, "lone.bin", &stuff(500, 71));
+    rested();
+    let opts = CheckOptions {
+        read_hook: Some(Box::new(|_| {
+            shift_wall_for_tests(-6 * SEC);
+            None
+        })),
+    };
+    let r = with_clock(|| check(&l.old, &l.new, &opts, &AtomicBool::new(false), &mut |_| {}).unwrap());
+    assert!(r.clock_back);
+    assert_eq!((r.matched, r.unsure), (0, 1));
+    // not found is the answer: both files are in the list, none is "not checked"
+    assert_eq!(names(&r, &l), vec!["a.bin".to_string(), "lone.bin".to_string()]);
+    accounted(&r);
+}
+
+#[test]
+fn a_clock_set_back_for_a_moment_and_put_right_again_is_still_seen() {
+    let l = lab();
+    put(&l.old, "a.bin", &stuff(300_000, 72));
+    put(&l.new, "a.bin", &stuff(300_000, 72));
+    rested();
+    let calls = AtomicU64::new(0);
+    let opts = CheckOptions {
+        read_hook: Some(Box::new(move |_| {
+            // back before the first file is read, right again before the third
+            match calls.fetch_add(1, Ordering::SeqCst) {
+                0 => shift_wall_for_tests(-6 * SEC),
+                2 => shift_wall_for_tests(0),
+                _ => {}
+            }
+            None
+        })),
+    };
+    let r = with_clock(|| check(&l.old, &l.new, &opts, &AtomicBool::new(false), &mut |_| {}).unwrap());
+    assert!(r.clock_back);
+    assert_eq!(r.matched, 0);
+}
+
+#[test]
+fn a_sleeping_laptop_or_a_small_correction_of_the_clock_is_no_alarm() {
+    for shift in [8 * 3600 * SEC, -SEC / 3, SEC / 3] {
+        let l = lab();
+        put(&l.old, "a.bin", &stuff(9000, 73));
+        put(&l.new, "a.bin", &stuff(9000, 73));
+        rested();
+        let opts = CheckOptions {
+            read_hook: Some(Box::new(move |_| {
+                shift_wall_for_tests(shift);
+                None
+            })),
+        };
+        let r = with_clock(|| check(&l.old, &l.new, &opts, &AtomicBool::new(false), &mut |_| {}).unwrap());
+        assert!(!r.clock_back, "alarm at a shift of {shift} ns");
+        assert_eq!((r.matched, r.unsure), (1, 0), "shift of {shift} ns");
+    }
+}
+
+#[test]
+fn a_twin_dated_a_few_seconds_ahead_of_the_clock_is_not_believed() {
+    // Its date is too far ahead to be waited for and near enough for the clock to reach it: a change made when the
+    // clock gets there would not move the stamp. So it is no twin, and the old file is listed, with the reason counted.
+    let l = lab();
+    put(&l.old, "a.bin", &stuff(9000, 74));
+    let twin = put(&l.new, "a.bin", &stuff(9000, 74));
+    File::options().write(true).open(&twin).unwrap().set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(5)).unwrap();
+    let r = run(&l);
+    assert_eq!((r.matched, r.unsure, r.clock_back), (0, 1, false));
+    assert_eq!(names(&r, &l), vec!["a.bin".to_string()]);
+    // dated a day ahead, the clock does not get near it: believed
+    let l = lab();
+    put(&l.old, "a.bin", &stuff(9000, 75));
+    let twin = put(&l.new, "a.bin", &stuff(9000, 75));
+    File::options().write(true).open(&twin).unwrap().set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(86_400)).unwrap();
+    let r = run(&l);
+    assert_eq!((r.matched, r.unsure), (1, 0));
+}
+
+#[test]
+fn the_wait_is_said_by_the_check_that_shows_it_and_only_by_that_one() {
+    let l = lab();
+    put(&l.old, "a.bin", &stuff(9000, 76));
+    let mut phases = Vec::new();
+    check_shown(&l.old, &l.new, &CheckOptions::default(), &AtomicBool::new(false), &mut |p| phases.push(p.phase)).unwrap();
+    phases.dedup();
+    assert_eq!(phases[..3], [Phase::Listing, Phase::Waiting, Phase::Sampling]);
+    put(&l.old, "b.bin", &stuff(9000, 77));
+    let mut phases = Vec::new();
+    check(&l.old, &l.new, &CheckOptions::default(), &AtomicBool::new(false), &mut |p| phases.push(p.phase)).unwrap();
+    assert!(!phases.contains(&Phase::Waiting));
+}
+
+/// What the collection's folder holds under real names, when it has one file "a.bin".
+fn copy_of_a(l: &Lab) -> PathBuf {
+    fs::read_dir(&l.out).unwrap().next().unwrap().unwrap().path().join("a.bin")
+}
+
+#[test]
+fn every_copy_is_read_once_more_after_it_has_its_name_and_has_rested() {
+    let l = lab();
+    put(&l.old, "a.bin", &stuff(1_500_000, 78));
+    put(&l.old, "b.bin", &stuff(700_000, 79));
+    let r = run(&l);
+    let named = Arc::new(std::sync::Mutex::new(None::<std::time::Instant>));
+    let (n2, out) = (named.clone(), l.out.clone());
+    let reads = Arc::new(AtomicU64::new(0));
+    let r2 = reads.clone();
+    let opts = CollectOptions {
+        reread_hook: Some(Box::new(move |copy| {
+            // Both copies have their real names by now, and they have rested. The rest is three seconds by the times
+            // the disk shows; a disk that rounds its times down by up to two seconds leaves at least one real second.
+            let dir = fs::read_dir(&out).unwrap().next().unwrap().unwrap().path();
+            assert!(dir.join("a.bin").is_file() && dir.join("b.bin").is_file());
+            assert!(copy.ends_with("a.bin") || copy.ends_with("b.bin"));
+            assert!(n2.lock().unwrap().unwrap().elapsed() >= std::time::Duration::from_millis(900), "the copies had not rested");
+            r2.fetch_add(1, Ordering::SeqCst);
+        })),
+        ..Default::default()
+    };
+    let mut phases = Vec::new();
+    let c = collect(&r, &l.out, &opts, &AtomicBool::new(false), &mut |p| {
+        if p.phase == Phase::Copying && p.files_done == 2 {
+            *named.lock().unwrap() = Some(std::time::Instant::now());
+        }
+        phases.push(p.phase);
+    })
+    .unwrap();
+    phases.dedup();
+    assert_eq!(phases, [Phase::Copying, Phase::Waiting, Phase::Rereading]);
+    // 1.5 MB is two blocks, 0.7 MB is one
+    assert_eq!(reads.load(Ordering::SeqCst), 3);
+    assert!(c.finished && c.copied.len() == 2 && !c.clock_back);
+}
+
+#[test]
+fn a_copy_changed_after_it_got_its_name_with_its_date_put_back_is_not_counted() {
+    // What a sync program does: it rewrites the file and restores the date. On a disk with coarse file times the
+    // stamp stays as it was; only reading the bytes again, after the stamp has rested, shows it.
+    let l = lab();
+    put(&l.old, "a.bin", &stuff(9000, 80));
+    let r = run(&l);
+    let mut done = false;
+    let c = collect(&r, &l.out, &CollectOptions::default(), &AtomicBool::new(false), &mut |p| {
+        if p.phase == Phase::Copying && p.files_done == 1 && !done {
+            done = true;
+            let copy = copy_of_a(&l);
+            let date = fs::metadata(&copy).unwrap().modified().unwrap();
+            let mut f = File::options().write(true).open(&copy).unwrap();
+            f.write_all(b"X").unwrap();
+            f.set_modified(date).unwrap();
+        }
+    })
+    .unwrap();
+    assert!(done);
+    assert!(!c.finished && c.copied.is_empty() && c.failed.len() == 1, "{c:?}");
+    assert!(c.folder.to_string_lossy().ends_with(UNFINISHED));
+}
+
+#[test]
+fn a_copy_changed_while_it_is_read_the_last_time_is_not_counted() {
+    let l = lab();
+    put(&l.old, "a.bin", &stuff(2_500_000, 81));
+    let r = run(&l);
+    let done = AtomicBool::new(false);
+    let opts = CollectOptions {
+        reread_hook: Some(Box::new(move |copy| {
+            if !done.swap(true, Ordering::SeqCst) {
+                File::options().write(true).open(copy).unwrap().write_all(b"X").unwrap();
+            }
+        })),
+        ..Default::default()
+    };
+    let c = collect(&r, &l.out, &opts, &AtomicBool::new(false), &mut |_| {}).unwrap();
+    assert!(!c.finished && c.copied.is_empty() && c.failed.len() == 1, "{c:?}");
+}
+
+#[test]
+fn stop_works_while_the_copies_rest_and_while_they_are_read_again() {
+    for at in [Phase::Waiting, Phase::Rereading] {
+        let l = lab();
+        put(&l.old, "a.bin", &stuff(40_000_000, 82));
+        let r = run(&l);
+        let cancel = AtomicBool::new(false);
+        let mut when = None;
+        let c = collect(&r, &l.out, &CollectOptions::default(), &cancel, &mut |p| {
+            if p.phase == at && when.is_none() {
+                cancel.store(true, Ordering::SeqCst);
+                when = Some(std::time::Instant::now());
+            }
+        })
+        .unwrap();
+        assert!(when.unwrap().elapsed() < std::time::Duration::from_secs(1), "stopping at {at:?} took long");
+        assert!(c.stopped && !c.finished, "{at:?}: {c:?}");
+        assert!(c.folder.to_string_lossy().ends_with(UNFINISHED));
+    }
+}
+
+#[test]
+fn a_clock_set_back_during_the_collection_means_nothing_is_counted() {
+    let l = lab();
+    put(&l.old, "a.bin", &stuff(9000, 83));
+    let r = run(&l);
+    let opts = CollectOptions {
+        write_hook: Some(Box::new(|_| shift_wall_for_tests(-6 * SEC))),
+        ..Default::default()
+    };
+    let c = with_clock(|| collect(&r, &l.out, &opts, &AtomicBool::new(false), &mut |_| {}).unwrap());
+    assert!(c.clock_back && !c.finished && c.copied.is_empty(), "{c:?}");
+    assert_eq!(c.failed.len() + c.changed.len(), 1);
+    assert!(c.folder.to_string_lossy().ends_with(UNFINISHED));
+}
+
+#[test]
+fn an_old_file_whose_stamp_has_not_rested_by_this_clock_is_waited_for_before_it_is_copied() {
+    // The clock was set back between the check and the collection: by the clock as it is now, the file was touched
+    // a moment ago, and a change during the copying might not move its stamp. So the copying waits first.
+    let l = lab();
+    put(&l.old, "a.bin", &stuff(9000, 84));
+    let r = run(&l);
+    let wrote = Arc::new(AtomicBool::new(false));
+    let w = wrote.clone();
+    let opts = CollectOptions { write_hook: Some(Box::new(move |_| w.store(true, Ordering::SeqCst))), ..Default::default() };
+    let mut waited_first = false;
+    let began = std::time::Instant::now();
+    let c = with_clock(|| {
+        shift_wall_for_tests(-2 * SEC);
+        collect(&r, &l.out, &opts, &AtomicBool::new(false), &mut |p| {
+            if p.phase == Phase::Waiting && !wrote.load(Ordering::SeqCst) {
+                waited_first = true;
+            }
+        })
+        .unwrap()
+    });
+    assert!(waited_first, "the old file was read before its stamp had rested");
+    assert!(began.elapsed() >= std::time::Duration::from_millis(1500));
+    assert!(c.finished && c.copied.len() == 1 && !c.clock_back, "{c:?}");
+}
+
+fn dated_ahead(p: &Path, secs: u64) {
+    File::options().write(true).open(p).unwrap().set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(secs)).unwrap();
+}
+
+#[test]
+fn an_old_file_whose_date_the_clock_reaches_during_the_copying_is_not_copied() {
+    // Its date lies ahead of the clock, too far to be waited for. While the clock is still short of it, a change
+    // moves the stamp; once the clock gets there, a change made in that very step would not. The copying took long
+    // enough for the clock to get there, so the stamp proves nothing and the file is said to be unproven.
+    let l = lab();
+    // (longer than two samples and alone in its size: the check did not read it whole, so no hash can vouch for it)
+    let a = put(&l.old, "a.bin", &stuff(300_000, 85));
+    dated_ahead(&a, 12);
+    let r = run(&l);
+    assert_eq!(names(&r, &l), vec!["a.bin".to_string()]);
+    let opts = CollectOptions { write_hook: Some(Box::new(|_| std::thread::sleep(std::time::Duration::from_millis(6500)))), ..Default::default() };
+    let c = collect(&r, &l.out, &opts, &AtomicBool::new(false), &mut |_| {}).unwrap();
+    assert!(c.copied.is_empty() && c.changed.len() == 1, "{c:?}");
+}
+
+#[test]
+fn a_copy_whose_date_the_clock_reaches_before_the_end_is_not_counted() {
+    // The copy carries the date of the old file. Eight seconds ahead: the clock is near it by the time the copies
+    // have rested and are read again, and from then on a change in that step would leave the stamp as it is.
+    let l = lab();
+    let a = put(&l.old, "a.bin", &stuff(9000, 86));
+    dated_ahead(&a, 8);
+    let r = run(&l);
+    let c = gather(&l, &r);
+    assert!(!c.finished && c.copied.is_empty() && c.failed.len() == 1, "{c:?}");
+    assert!(c.failed[0].detail.contains("too close to this computer's clock"), "{c:?}");
+    // said before the folder got its name: it still says "not finished"
+    assert!(c.folder.to_string_lossy().ends_with(UNFINISHED), "{c:?}");
+    // a day ahead, the clock does not get near it
+    let l = lab();
+    let a = put(&l.old, "a.bin", &stuff(9000, 87));
+    dated_ahead(&a, 86_400);
+    let r = run(&l);
+    let c = gather(&l, &r);
+    assert!(c.finished && c.copied.len() == 1, "{c:?}");
+}
+
+#[test]
+fn a_copy_whose_date_the_clock_reaches_after_the_last_reading_is_not_counted() {
+    // Twelve seconds ahead: at the last reading the date is still safely ahead of the clock. Then the disk takes its
+    // time over the folder, and at the very last look the clock is near the date: the stamp proves nothing any more.
+    let l = lab();
+    let a = put(&l.old, "a.bin", &stuff(9000, 88));
+    dated_ahead(&a, 12);
+    let r = run(&l);
+    let read = Arc::new(AtomicBool::new(false));
+    let r2 = read.clone();
+    let opts = CollectOptions {
+        reread_hook: Some(Box::new(move |_| r2.store(true, Ordering::SeqCst))),
+        flush_hook: Some(Box::new(move || {
+            if read.swap(false, Ordering::SeqCst) {
+                std::thread::sleep(std::time::Duration::from_millis(4500));
+            }
+            None
+        })),
+        ..Default::default()
+    };
+    let c = collect(&r, &l.out, &opts, &AtomicBool::new(false), &mut |_| {}).unwrap();
+    assert!(!c.finished && c.late && c.copied.is_empty() && c.failed.len() == 1, "{c:?}");
+    assert!(c.failed[0].detail.contains("too close to this computer's clock"), "{c:?}");
+}
+
+#[test]
+fn a_clock_set_back_during_the_very_last_look_means_nothing_is_counted() {
+    // The first copy has had its last look and would be counted; then, before the second is looked at, the clock is
+    // set back. The folder has its real name by then. Neither copy is counted, and the collection is not finished.
+    let l = lab();
+    put(&l.old, "a.bin", &stuff(9000, 89));
+    put(&l.old, "b.bin", &stuff(7000, 90));
+    let r = run(&l);
+    let looks = AtomicU64::new(0);
+    let opts = CollectOptions {
+        last_look_hook: Some(Box::new(move |_| {
+            if looks.fetch_add(1, Ordering::SeqCst) == 1 {
+                shift_wall_for_tests(-6 * SEC);
+            }
+        })),
+        ..Default::default()
+    };
+    let c = with_clock(|| collect(&r, &l.out, &opts, &AtomicBool::new(false), &mut |_| {}).unwrap());
+    assert!(c.clock_back && !c.finished && c.copied.is_empty() && c.bytes == 0, "{c:?}");
+    assert_eq!(c.failed.len(), 2, "{c:?}");
+    assert!(c.failed.iter().all(|p| p.detail.contains("clock")), "{c:?}");
+    // it happened after the folder got its name: the folder is the finished-looking one, and the answer says no
+    assert_eq!(c.folder, l.got());
+}

@@ -9,6 +9,7 @@
 //! - believe anything it finds on the disk from an earlier run,
 //! - write into a folder that holds anything it did not put there itself,
 //! - delete anything, except a file of its own that it began a moment ago and could not finish.
+use crate::clock::{rests, settle, Clock};
 use crate::dirs::{id_at, judge, Dir};
 use crate::hash::{open_plain, Hash};
 use crate::walk::{kind_of, left, left_above, Stamp, MARK, PARTIAL, SIGN, UNFINISHED};
@@ -26,6 +27,7 @@ use std::time::{Duration, UNIX_EPOCH};
 pub const FOLDER: &str = "Only on the old disk";
 const RESERVE: u64 = 32 * 1024 * 1024;
 const BLOCK: usize = 1024 * 1024;
+const NEAR_DATE: &str = "new folder: the date of this file is too close to this computer's clock to prove that the copy stayed untouched";
 
 #[derive(Default)]
 pub struct CollectOptions {
@@ -35,6 +37,10 @@ pub struct CollectOptions {
     pub write_hook: Option<Box<dyn Fn(&Path) + Send + Sync>>,
     /// Tests: called after each block read back from the copy.
     pub verify_hook: Option<Box<dyn Fn(&Path) + Send + Sync>>,
+    /// Tests: called after each block of the last reading, when every copy has its name and has rested.
+    pub reread_hook: Option<Box<dyn Fn(&Path) + Send + Sync>>,
+    /// Tests: called for each copy at the very last look, before that copy is looked at.
+    pub last_look_hook: Option<Box<dyn Fn(&Path) + Send + Sync>>,
     /// Tests: the answer of the disk when asked to keep a folder (an error number), instead of asking it.
     pub flush_hook: Option<Box<dyn Fn() -> Option<i32> + Send + Sync>>,
 }
@@ -49,7 +55,9 @@ pub struct Collected {
     /// The person pressed Stop.
     pub stopped: bool,
     /// (where it was in the old place, where the copy is). Every pair was looked at again at the very end:
-    /// the copy is in the folder and is the file we proved.
+    /// the copy is in the folder and is the file we proved. In a finished collection every copy was also read
+    /// once more from the disk, under its real name, after its stamp had rested. A stopped collection has no such
+    /// second reading: its copies were read back once, before they got their names.
     pub copied: Vec<(PathBuf, PathBuf)>,
     /// Could not be copied, or the copy did not survive until the end.
     pub failed: Vec<Problem>,
@@ -73,6 +81,11 @@ pub struct Collected {
     /// looks finished and is not confirmed: nothing is counted. The next check reads the files themselves and may
     /// find twins there, which is then true of what it read.
     pub sign_lost: bool,
+    /// The clock of this computer fell behind at some point between the first write and the very last look. File
+    /// times could then not tell a changed copy from an untouched one: nothing is reported as copied and `finished`
+    /// is false. The folder keeps its "not finished" name and its sign, unless the clock fell behind only after the
+    /// folder had got its real name: then it has that name, looks finished and is not confirmed.
+    pub clock_back: bool,
 }
 
 fn io_err(e: io::Error) -> Error {
@@ -135,6 +148,14 @@ struct Job<'a> {
     cancel: &'a AtomicBool,
     opts: &'a CollectOptions,
     buf: Vec<u8>,
+    clock: &'a Clock,
+}
+
+/// What a copy in progress has to say.
+enum Note {
+    Wrote(u64),
+    Read(u64),
+    Waiting,
 }
 
 impl Job<'_> {
@@ -143,7 +164,10 @@ impl Job<'_> {
     ///
     /// Three things are held together here: the hash of the bytes that were actually written; the old file's stamp
     /// before the first byte and after the last; and the copy's stamp, taken before it is read back and compared after.
-    fn copy_proven(&mut self, src: &Path, stamp: &Stamp, expect: Option<Hash>, dir: &Dir, name: &OsStr, shown_as: &Path, made: &mut Option<Stamp>, tick: &mut dyn FnMut(u64)) -> Result<Stamp, CopyFail> {
+    fn copy_proven(&mut self, src: &Path, stamp: &Stamp, expect: Option<Hash>, dir: &Dir, name: &OsStr, shown_as: &Path, made: &mut Option<Stamp>, tick: &mut dyn FnMut(Note)) -> Result<(Stamp, Hash), CopyFail> {
+        // The stamp of the old file was taken by the check, maybe a moment after the file was last touched. Before
+        // the first byte is read it must have rested: only then does a change made during the copying move it.
+        let seen = settle(self.clock, [stamp.mtime_ns, stamp.ctime_ns].into_iter(), self.cancel, &mut || tick(Note::Waiting)).map_err(|_| CopyFail::Cancelled)?;
         // No link is followed, and the file we hold open must be the one the check saw: same place on the disk,
         // same size, same times. A file edited, replaced or swapped for a link since then is not that file.
         let mut from = open_plain(src).map_err(|e| if e.raw_os_error() == Some(libc::ELOOP) { CopyFail::Changed } else { CopyFail::Source(e) })?;
@@ -167,7 +191,8 @@ impl Job<'_> {
             h.update(&self.buf[..n]);
             to.write_all(&self.buf[..n]).map_err(dest_err)?;
             written += n as u64;
-            tick(n as u64);
+            self.clock.look();
+            tick(Note::Wrote(n as u64));
             if let Some(hook) = &self.opts.write_hook {
                 hook(shown_as);
             }
@@ -175,8 +200,10 @@ impl Job<'_> {
         let wrote = *h.finalize().as_bytes();
         // The old file must have stayed untouched from the first byte to the last, or the check must have read this
         // very content whole (then the hash proves it). Anything else may be a mix of two versions: not a copy.
+        // The stamp is a witness only if it had rested before the first byte and the clock did not fall behind since.
         let after = Stamp::of(&from.metadata().map_err(CopyFail::Source)?);
-        if written != stamp.size || !(after == *stamp || expect == Some(wrote)) {
+        let untouched = after == *stamp && rests(stamp, seen, self.clock.look()) && !self.clock.went_back();
+        if written != stamp.size || !(untouched || expect == Some(wrote)) {
             return Err(CopyFail::Changed);
         }
         to.sync_all().map_err(dest_err)?;
@@ -211,7 +238,39 @@ impl Job<'_> {
         if read != written || *h.finalize().as_bytes() != wrote || Stamp::of(&back.metadata().map_err(dest_err)?) != copy {
             return Err(CopyFail::Dest("the copy does not read back the same".into()));
         }
-        Ok(copy)
+        Ok((copy, wrote))
+    }
+
+    /// The last reading of a copy: under its real name, after its stamp has rested, from the disk. The file must be
+    /// the one we named (`stamp`) before the first byte and after the last, and its bytes must be the bytes written.
+    /// `Ok(false)`: it is not.
+    fn reread(&mut self, dir: &Dir, name: &OsStr, stamp: &Stamp, wrote: &Hash, shown_as: &Path, tick: &mut dyn FnMut(Note)) -> Result<bool, CopyFail> {
+        let Ok(mut back) = dir.read(name) else { return Ok(false) };
+        if back.metadata().map(|m| Stamp::of(&m)).ok() != Some(*stamp) {
+            return Ok(false);
+        }
+        drop_cache(&back);
+        let mut h = blake3::Hasher::new();
+        let mut read = 0u64;
+        loop {
+            if self.cancel.load(Ordering::Relaxed) {
+                return Err(CopyFail::Cancelled);
+            }
+            let n = match back.read(&mut self.buf) {
+                Ok(0) => break,
+                Ok(n) => n,
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                Err(_) => return Ok(false),
+            };
+            h.update(&self.buf[..n]);
+            read += n as u64;
+            self.clock.look();
+            tick(Note::Read(n as u64));
+            if let Some(hook) = &self.opts.reread_hook {
+                hook(shown_as);
+            }
+        }
+        Ok(read == stamp.size && h.finalize().as_bytes() == wrote && back.metadata().map(|m| Stamp::of(&m)).ok() == Some(*stamp) && dir.stamp(name) == Some(*stamp))
     }
 }
 
@@ -287,6 +346,9 @@ pub fn collect_items(report: &Report, items: &[&Missing], parent: &Path, opts: &
 
     // A folder nobody has: the first free number, and the folder is made with "fail if the name exists".
     let top = Dir::open(&parent).map_err(io_err)?;
+    // From the first write to the last look the wall clock is watched: file times mean something only while it does
+    // not go back.
+    let clock = Clock::start();
     // Right before the first write: the folder we hold open, and every folder above it, must not be the old place,
     // whatever it is called now. The old place is known by where it is on the disk, as the check saw it.
     let olds = [report.old_id, id_at(old_root)];
@@ -335,9 +397,9 @@ pub fn collect_items(report: &Report, items: &[&Missing], parent: &Path, opts: &
     keep(&top);
     keep(&root);
     let mut out = Collected { folder: parent.join(&work), ..Default::default() };
-    let mut job = Job { cancel, opts, buf: vec![0; BLOCK] };
-    // (old path, place in the folder, what the copy looked like when it was proven)
-    let mut proven: Vec<(PathBuf, PathBuf, Stamp)> = Vec::new();
+    let mut job = Job { cancel, opts, buf: vec![0; BLOCK], clock: &clock };
+    // (old path, place in the folder, what the copy looked like when it was proven, the hash of what was written)
+    let mut proven: Vec<(PathBuf, PathBuf, Stamp, Hash)> = Vec::new();
     let mut taken: HashSet<PathBuf> = HashSet::new();
     let (mut debris, mut tainted) = (false, false);
     let (files_total, bytes_total) = (items.len() as u64, needed);
@@ -376,12 +438,15 @@ pub fn collect_items(report: &Report, items: &[&Missing], parent: &Path, opts: &
             let mut made = None;
             bytes_done = start;
             let mut since = 0u64;
-            let res = job.copy_proven(src, stamp, m.hash, dir, &tmp, &out.folder.join(&rel_dir).join(&tmp), &mut made, &mut |b| {
-                bytes_done += b;
-                since += b;
-                if since >= 16 * 1024 * 1024 {
-                    since = 0;
-                    progress(&Progress { phase: Phase::Copying, files_done: i as u64, files_total, bytes_done, bytes_total });
+            let res = job.copy_proven(src, stamp, m.hash, dir, &tmp, &out.folder.join(&rel_dir).join(&tmp), &mut made, &mut |note| match note {
+                Note::Waiting => progress(&Progress { phase: Phase::Waiting, files_done: i as u64, files_total, bytes_done, bytes_total }),
+                Note::Wrote(b) | Note::Read(b) => {
+                    bytes_done += b;
+                    since += b;
+                    if since >= 16 * 1024 * 1024 {
+                        since = 0;
+                        progress(&Progress { phase: Phase::Copying, files_done: i as u64, files_total, bytes_done, bytes_total });
+                    }
                 }
             });
             // Whatever went wrong, the unfinished file is ours, made a moment ago. If even that cannot be removed,
@@ -392,7 +457,7 @@ pub fn collect_items(report: &Report, items: &[&Missing], parent: &Path, opts: &
                 }
             };
             match res {
-                Ok(copy) => {
+                Ok((copy, wrote)) => {
                     let mut n = 1;
                     let placed = loop {
                         let name = numbered(wanted, n);
@@ -412,7 +477,7 @@ pub fn collect_items(report: &Report, items: &[&Missing], parent: &Path, opts: &
                             let copy = dir.stamp(&name).unwrap_or(copy);
                             keep(dir);
                             taken.insert(rel_dir.join(&name));
-                            proven.push((src.clone(), rel_dir.join(&name), copy));
+                            proven.push((src.clone(), rel_dir.join(&name), copy, wrote));
                             bytes_done = start + m.size;
                             progress(&Progress { phase: Phase::Copying, files_done: i as u64 + 1, files_total, bytes_done, bytes_total });
                             continue 'items;
@@ -463,12 +528,56 @@ pub fn collect_items(report: &Report, items: &[&Missing], parent: &Path, opts: &
     let look = |rel: &Path| descend(&root, rel, None).ok().and_then(|d| d.as_ref().unwrap_or(&root).stamp(rel.file_name().unwrap_or_default()));
     let mut intact = true;
     let mut kept: Vec<(PathBuf, PathBuf, Stamp)> = Vec::new();
-    for (src, rel, stamp) in proven {
-        if look(&rel) == Some(stamp) {
+    // Every copy got its name a moment ago, and that moved its change time: a stamp this fresh cannot tell a change
+    // made in the same step of the disk's times. So, once for the whole folder, we wait until the stamps have rested,
+    // and then every copy is read once more from the disk, under its real name, and must be the bytes we wrote, with
+    // the same stamp before the reading and after it. From then on every change moves the stamp, and the last looks
+    // below see it. All of this comes before the folder gets its name and before the sign comes off.
+    // A collection that was stopped is not waited for and not read again: it stays "not finished" whatever it holds.
+    let total: u64 = proven.iter().map(|p| p.2.size).sum();
+    let mut seen = clock.look();
+    if !out.stopped && !proven.is_empty() {
+        let times = proven.iter().flat_map(|p| [p.2.mtime_ns, p.2.ctime_ns]);
+        match settle(&clock, times, cancel, &mut || progress(&Progress { phase: Phase::Waiting, files_done: 0, files_total: proven.len() as u64, bytes_done: 0, bytes_total: total })) {
+            Ok(now) => seen = now,
+            Err(_) => out.stopped = true,
+        }
+    }
+    let (count, mut read) = (proven.len() as u64, 0u64);
+    for (i, (src, rel, stamp, wrote)) in proven.into_iter().enumerate() {
+        let mut good = look(&rel) == Some(stamp);
+        let mut near = false;
+        if good && !out.stopped {
+            let before = read;
+            let mut since = 0u64;
+            let dir = descend(&root, &rel, None).ok().flatten();
+            let res = job.reread(dir.as_ref().unwrap_or(&root), rel.file_name().unwrap_or_default(), &stamp, &wrote, &out.folder.join(&rel), &mut |note| {
+                if let Note::Read(b) = note {
+                    read += b;
+                    since += b;
+                    if since >= 16 * 1024 * 1024 {
+                        since = 0;
+                        progress(&Progress { phase: Phase::Rereading, files_done: i as u64, files_total: count, bytes_done: read, bytes_total: total });
+                    }
+                }
+            });
+            read = before + stamp.size;
+            match res {
+                // its stamp must have rested before this reading began, or the reading proves nothing about later
+                Ok(same) => {
+                    near = same && !rests(&stamp, seen, clock.look());
+                    good = same && !near;
+                }
+                Err(_) => out.stopped = true,
+            }
+            progress(&Progress { phase: Phase::Rereading, files_done: i as u64 + 1, files_total: count, bytes_done: read, bytes_total: total });
+        }
+        if good {
             kept.push((src, rel, stamp));
         } else {
             intact = false;
-            out.failed.push(Problem { path: src, kind: ProblemKind::ReadError, detail: "new folder: the copy was changed or removed before the collection ended".into() });
+            let detail = if near { NEAR_DATE } else { "new folder: the copy was changed or removed before the collection ended" };
+            out.failed.push(Problem { path: src, kind: ProblemKind::ReadError, detail: detail.into() });
         }
     }
     // The real name comes late, only onto a free name, only while the path still leads to our folder, and only if no
@@ -478,7 +587,7 @@ pub fn collect_items(report: &Report, items: &[&Missing], parent: &Path, opts: &
     out.sign_above = left_above(&parent).map(|(dir, _)| dir);
     let mut name = work.clone();
     let mut sign_off = false;
-    if intact && !debris && !tainted && !out.stopped && !out.moved && out.sign_above.is_none() {
+    if intact && !debris && !tainted && !out.stopped && !out.moved && out.sign_above.is_none() && !clock.went_back() {
         keep(&root);
         while flushed.get() {
             match top.rename_new(&work, &top, &name_of(number)) {
@@ -531,6 +640,7 @@ pub fn collect_items(report: &Report, items: &[&Missing], parent: &Path, opts: &
     // folder by. Each folder is looked at once. Our own sign in the top of an unfinished collection is not this.
     let mut signed: std::collections::HashMap<PathBuf, bool> = std::collections::HashMap::new();
     let mut under_sign = |rel: &Path| rel.ancestors().skip(1).filter(|d| !d.as_os_str().is_empty()).any(|d| *signed.entry(d.to_path_buf()).or_insert_with(|| left(&out.folder.join(d)).is_some()));
+    const CLOCK: &str = "new folder: the clock of this computer went back during the collection, so file times prove nothing";
     let why = if out.moved {
         Some("new folder: the folder was moved or renamed during the collection")
     } else if out.not_flushed {
@@ -540,11 +650,21 @@ pub fn collect_items(report: &Report, items: &[&Missing], parent: &Path, opts: &
     } else {
         None
     };
+    // (what is counted is put aside until the clock has been asked one last time, after the last of these looks)
+    let mut counted: Vec<(PathBuf, PathBuf, u64)> = Vec::new();
     for (src, rel, stamp) in kept {
+        if let Some(hook) = &opts.last_look_hook {
+            hook(&out.folder.join(&rel));
+        }
         match why {
             // No copy is confirmed at an address we could not check, on a disk that would not confirm the write, or
             // in a place every later check will pass by.
             Some(detail) => out.failed.push(Problem { path: src, kind: ProblemKind::ReadError, detail: detail.into() }),
+            // a date that the clock has come close to since the copy was read: its stamp no longer proves anything
+            None if !(out.stopped || rests(&stamp, seen, clock.look())) => {
+                out.late = true;
+                out.failed.push(Problem { path: src, kind: ProblemKind::ReadError, detail: NEAR_DATE.into() });
+            }
             None if look(&rel) != Some(stamp) => {
                 out.late = true;
                 out.failed.push(Problem { path: src, kind: ProblemKind::ReadError, detail: "new folder: the copy was changed or removed while the collection was being finished".into() });
@@ -553,13 +673,21 @@ pub fn collect_items(report: &Report, items: &[&Missing], parent: &Path, opts: &
                 out.late = true;
                 out.failed.push(Problem { path: src, kind: ProblemKind::ReadError, detail: "new folder: the folder of this copy got a sign of an unfinished collection".into() });
             }
-            None => {
-                out.bytes += stamp.size;
-                out.copied.push((src, out.folder.join(rel)));
-            }
+            None => counted.push((src, out.folder.join(rel), stamp.size)),
         }
     }
-    out.finished &= why.is_none() && !out.late;
+    // The watch on the clock is asked after the very last look at the very last copy. If the clock fell behind at
+    // any point up to here, also during the looks above, no stamp of this run proves anything: nothing is counted.
+    out.clock_back = clock.went_back();
+    for (src, copy, size) in counted {
+        if out.clock_back {
+            out.failed.push(Problem { path: src, kind: ProblemKind::ReadError, detail: CLOCK.into() });
+        } else {
+            out.bytes += size;
+            out.copied.push((src, copy));
+        }
+    }
+    out.finished &= why.is_none() && !out.late && !out.clock_back;
     drop(mark);
     let _ = fs::metadata(&out.folder);
     Ok(out)

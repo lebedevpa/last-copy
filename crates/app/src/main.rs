@@ -3,7 +3,7 @@
 
 mod logic;
 
-use lastcopy_core::{check, collect_items, pick as pick_items, CheckOptions, CollectOptions, Eta, Phase, Progress};
+use lastcopy_core::{check_shown, collect_items, pick as pick_items, CheckOptions, CollectOptions, Eta, Phase, Progress};
 use logic::{answer, fail, gathered, pile, plain, shown, Fail, Row, Sheet};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -64,6 +64,8 @@ fn ticker(app: AppHandle) -> impl FnMut(&Progress) {
             Phase::Reading => ("reading", true),
             Phase::Confirming => ("confirming", false),
             Phase::Copying => ("copying", true),
+            Phase::Waiting => ("waiting", false),
+            Phase::Rereading => ("rereading", true),
         };
         let left = if timed { eta.remaining(p.bytes_total) } else { None };
         let _ = app.emit("progress", Tick { phase: name, files_done: p.files_done, files_total: p.files_total, bytes_done: p.bytes_done, bytes_total: p.bytes_total, left });
@@ -152,7 +154,7 @@ fn start_check(app: AppHandle, shared: State<'_, Shared>) -> Result<(), Fail> {
     std::thread::spawn(move || {
         let start = Instant::now();
         // A check only reads. A stopped one leaves nothing behind and the next one starts from the beginning.
-        let res = check(&old, &new, &CheckOptions::default(), &cancel, &mut ticker(app.clone()));
+        let res = check_shown(&old, &new, &CheckOptions::default(), &cancel, &mut ticker(app.clone()));
         let shared = app.state::<Shared>();
         let mut d = shared.desk.lock().unwrap();
         d.busy = false;

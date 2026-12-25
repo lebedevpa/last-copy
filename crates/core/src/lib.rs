@@ -11,6 +11,7 @@
 //!    BLAKE3 hashes of the two full contents are equal. Anything unreadable, changed or gone is listed apart.
 //!    Nothing is deleted that this very run did not create, and nothing that exists is ever written over.
 //! 4. Nothing here touches the network.
+mod clock;
 mod collect;
 mod dirs;
 mod eta;
@@ -21,14 +22,15 @@ mod walk;
 pub use collect::{collect, collect_items, numbered, CollectOptions, Collected, FOLDER};
 pub use heaps::{heaps, pick, Heap};
 pub use walk::{MARK, PARTIAL, SIGN, UNFINISHED};
+#[doc(hidden)]
+pub use clock::shift_wall_for_tests;
 pub use eta::Eta;
 pub use hash::{Hash, ReadHook};
 
 use hash::{Fail, Reader};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::sync::atomic::AtomicBool;
 use walk::FileEntry;
 pub use walk::Stamp;
 
@@ -143,6 +145,12 @@ pub struct Report {
     pub new_unfinished: Vec<PathBuf>,
     /// Folders in the new place that a collection is being written into right now. Not counted either.
     pub new_active: Vec<PathBuf>,
+    /// The clock of this computer fell behind while the check ran. File times could then not tell a changed file from
+    /// an untouched one, so nothing was counted as found: every file that had a twin is listed in `only_old`.
+    pub clock_back: bool,
+    /// Files of the old place that had a twin and are listed in `only_old` all the same, because the times of the
+    /// file or of its twin were too close to the clock to prove that neither changed while it was read.
+    pub unsure: u64,
 }
 
 impl Report {
@@ -162,6 +170,10 @@ pub enum Phase {
     /// Looking at both places once more: is everything still as it was when we started?
     Confirming,
     Copying,
+    /// Waiting a few seconds: a file touched a moment ago is given time before its stamp is believed.
+    Waiting,
+    /// Reading every copy once more from the disk, after all of them have their names and have rested.
+    Rereading,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -244,7 +256,17 @@ fn canon(p: &Path) -> Result<PathBuf, Error> {
 /// Content identity: size, hash, and whether the hash covers the whole content.
 type Key = (u64, Hash, bool);
 
+/// The check. The wait for files touched a moment ago is not reported here: between `Listing` and `Sampling` nothing
+/// is sent. `check_shown` is the same check and says `Waiting` while it waits.
 pub fn check(old: &Path, new: &Path, opts: &CheckOptions, cancel: &AtomicBool, progress: &mut dyn FnMut(&Progress)) -> Result<Report, Error> {
+    check_shown(old, new, opts, cancel, &mut |p| {
+        if p.phase != Phase::Waiting {
+            progress(p)
+        }
+    })
+}
+
+pub fn check_shown(old: &Path, new: &Path, opts: &CheckOptions, cancel: &AtomicBool, progress: &mut dyn FnMut(&Progress)) -> Result<Report, Error> {
     let rep = check_once(old, new, opts, cancel, progress)?;
     // Before the answer: the sign of an unfinished collection may have arrived on the chosen path or above it while
     // we read (a sync program brings files first and hidden ones later). Then nothing we matched there is a copy:
@@ -267,6 +289,8 @@ fn check_once(old: &Path, new: &Path, opts: &CheckOptions, cancel: &AtomicBool, 
         return Err(Error::NewInTrash);
     }
     let mut rep = Report { old_root: old_root.clone(), old_id: dirs::id_at(&old_root), new_root: new_root.clone(), ..Default::default() };
+    // From here to the last look the wall clock is watched: file times mean something only while it does not go back.
+    let clock = clock::Clock::start();
 
     // 1. List both places. When one sits inside the other, the inner one is left out of the outer listing:
     //    otherwise every file would "match" itself.
@@ -285,8 +309,11 @@ fn check_once(old: &Path, new: &Path, opts: &CheckOptions, cancel: &AtomicBool, 
         }
         None => walk::walk(&new_root, old_root.starts_with(&new_root).then_some(old_root.as_path()), true, cancel, &mut |n| say(n, listed, progress))?,
     };
-    // A file touched a moment ago is given time: only then can its stamp tell a later change apart.
-    settle(&[&wo.files, &wn.files], cancel)?;
+    // A file touched a moment ago is given time: only then can its stamp tell a later change apart. Nothing has been
+    // read yet, so whatever a file is after the wait is what gets read. `seen` is what the clock shows after the wait;
+    // a stamp that has not rested by then (the wait ran out) is not believed at the end.
+    let times = wo.files.iter().chain(&wn.files).flat_map(|f| [f.mtime_ns, f.ctime_ns]);
+    let seen = clock::settle(&clock, times, cancel, &mut || progress(&Progress { phase: Phase::Waiting, files_done: 0, files_total: 0, bytes_done: 0, bytes_total: 0 }))?;
     rep.new_unfinished = wn.unfinished;
     rep.new_active = wn.active;
 
@@ -310,7 +337,7 @@ fn check_once(old: &Path, new: &Path, opts: &CheckOptions, cancel: &AtomicBool, 
     let old_sizes: HashSet<u64> = olds.iter().map(|u| u.entry.size).collect();
     let cand: Vec<&Unit> = news.iter().filter(|u| old_sizes.contains(&u.entry.size)).collect();
 
-    let mut reader = Reader::new(cancel, opts.read_hook.as_deref());
+    let mut reader = Reader::new(cancel, opts.read_hook.as_deref(), &clock);
 
     // 3. Samples: both ends of every old file and of every candidate.
     let all: Vec<(&Unit, bool)> = olds.iter().map(|u| (u, true)).chain(cand.iter().map(|u| (*u, false))).collect();
@@ -424,6 +451,16 @@ fn check_once(old: &Path, new: &Path, opts: &CheckOptions, cancel: &AtomicBool, 
         .filter(|(_, (_, is_old))| !is_old)
         .filter_map(|(k, (u, _))| k.filter(|k| old_keys.contains(k) && u.paths.iter().any(|p| twins.contains(p.as_path()) && Stamp::under(&new_root, p) == Some(u.entry.stamp()))))
         .collect();
+    // The last question, after the last look at any file: could the stamps be believed all the way? Not if the clock
+    // fell behind at any point. And each stamp must have rested when the reading began, or lie safely ahead of the
+    // clock even now. A twin that fails this is no twin; an old file that fails it is not counted as found.
+    let end = clock.look();
+    rep.clock_back = clock.went_back();
+    let back = rep.clock_back;
+    let sure = |u: &Unit| !back && clock::rests(&u.entry.stamp(), seen, end);
+    let in_new_sure: HashSet<Key> = keys.iter().zip(&all).filter(|(_, (u, is_old))| !is_old && sure(u)).filter_map(|(k, _)| k.filter(|k| in_new.contains(k))).collect();
+    // (a twin may be one of several files with the same content: one that rests is enough)
+    let mut unsure = 0u64;
     for dir in late.unfinished {
         if !rep.new_unfinished.contains(&dir) {
             rep.new_unfinished.push(dir);
@@ -452,9 +489,10 @@ fn check_once(old: &Path, new: &Path, opts: &CheckOptions, cancel: &AtomicBool, 
             continue;
         }
         // `k.2` is the proof that both contents were read whole. Without it there is no match, whatever the sample says.
-        if k.2 && in_new.contains(k) {
+        if k.2 && in_new_sure.contains(k) && sure(u) {
             rep.matched += alive.len() as u64;
         } else {
+            unsure += if k.2 && in_new.contains(k) { alive.len() as u64 } else { 0 };
             let m = missing.entry(*k).or_insert_with(|| Missing { paths: Vec::new(), stamps: Vec::new(), size: k.0, hash: k.2.then_some(k.1) });
             for p in alive {
                 m.paths.push(p.clone());
@@ -471,41 +509,8 @@ fn check_once(old: &Path, new: &Path, opts: &CheckOptions, cancel: &AtomicBool, 
     rep.only_old.sort_by(|a, b| a.paths[0].cmp(&b.paths[0]));
     rep.not_checked.sort_by(|a, b| a.path.cmp(&b.path));
     rep.bytes_read = reader.bytes;
+    rep.unsure = unsure;
     Ok(rep)
-}
-
-/// How long a file must have been left alone before its stamp is trusted.
-///
-/// A disk keeps file times in steps: a few milliseconds on older Linux kernels, a second on HFS+, two seconds on FAT.
-/// A change that lands in the same step as the one before it leaves both times as they were. So a stamp taken less
-/// than a step after the file was last touched cannot tell "untouched since" from "changed again a moment later".
-/// Once the stamp is older than the longest step, every later change moves it.
-const SETTLE: Duration = Duration::from_secs(3);
-
-fn wall_ns() -> i128 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos() as i128).unwrap_or(0)
-}
-
-/// When a listing holds a file touched within the last moments, the check waits until the newest such time is old
-/// enough. Nothing has been read yet, so whatever a file is after the wait is what gets read, and every change from
-/// then on moves its stamp. Nothing is waited for when no file is that recent. The wait is never longer than twice
-/// SETTLE: a time further ahead than SETTLE is not counted as recent.
-fn settle(lists: &[&[FileEntry]], cancel: &AtomicBool) -> Result<(), Error> {
-    let seen = wall_ns();
-    let near = SETTLE.as_nanos() as i128;
-    let times = lists.iter().flat_map(|l| l.iter()).flat_map(|f| [f.mtime_ns, f.ctime_ns]);
-    let Some(newest) = times.filter(|t| (seen - t).abs() < near).max() else {
-        return Ok(());
-    };
-    let rested = newest + near;
-    let limit = Instant::now() + 2 * SETTLE;
-    while wall_ns() < rested && Instant::now() < limit {
-        if cancel.load(Ordering::Relaxed) {
-            return Err(Error::Cancelled);
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-    Ok(())
 }
 
 fn trouble(rep: &mut Report, u: &Unit, is_old: bool, kind: ProblemKind, detail: &str) {

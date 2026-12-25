@@ -54,17 +54,19 @@ function paintTick(p) {
   const bar = $('bar');
   let line = '', part = null;
   if (p.phase === 'listing') line = T.listing(num(p.files_done));
+  else if (p.phase === 'waiting') line = T.waiting;
   else if (p.phase === 'confirming') line = T.confirming(num(p.files_done));
   else if (p.phase === 'sampling') { line = T.sampling(num(p.files_done), num(p.files_total)); part = p.files_total ? p.files_done / p.files_total : null; }
   else {
     part = p.bytes_total ? p.bytes_done / p.bytes_total : (p.files_total ? p.files_done / p.files_total : 1);
     line = p.phase === 'reading' ? T.reading(size(p.bytes_done), size(p.bytes_total))
+      : p.phase === 'rereading' ? T.rereading(num(Math.min(p.files_done + 1, p.files_total)), num(p.files_total), size(p.bytes_done), size(p.bytes_total))
       : T.copying(num(Math.min(p.files_done + 1, p.files_total)), num(p.files_total), size(p.bytes_done), size(p.bytes_total));
   }
   if (part === null) bar.removeAttribute('value'); else bar.value = Math.round(part * 1000);
   $('work-line').textContent = line;
   let eta = '';
-  if (p.phase === 'reading' || p.phase === 'copying') {
+  if (p.phase === 'reading' || p.phase === 'copying' || p.phase === 'rereading') {
     if (p.left == null) eta = p.bytes_done >= p.bytes_total ? '' : T.eta_wait;
     else if (p.left < 60) eta = T.eta_soon;
     else { const m = Math.ceil(p.left / 60); eta = m < 60 ? T.eta_min(m) : T.eta_hours(Math.floor(m / 60), m % 60); }
@@ -178,6 +180,8 @@ function paintAnswer() {
   $('a-active').hidden = a.new_active.length === 0; $('a-active').textContent = T.active(a.new_active.join(', '), a.new_active.length);
   const unsure = a.new_unsure || [];
   $('a-unsure').hidden = unsure.length === 0; $('a-unsure').textContent = T.unsure(unsure.join('; '), unsure.length);
+  // the clock went back, or some times were too fresh: files that had a twin are listed as missing, and why is said
+  $('a-clock').hidden = !a.clock_back && !a.time_doubt; $('a-clock').textContent = a.clock_back ? T.clock_back : T.time_doubt(num(a.time_doubt || 0), a.time_doubt || 0);
   $('d-bad').hidden = a.not_checked === 0; $('s-bad').textContent = T.s_bad(num(a.not_checked));
   const skipped = a.skipped.reduce((n, s) => n + s.files, 0);
   $('d-skip').hidden = skipped === 0; $('s-skip').textContent = T.s_skip(num(skipped));
@@ -196,11 +200,11 @@ function paintDone() {
   // No address is shown for copies when there are none.
   $('d-where').hidden = n === 0;
   // Whole copies that could not be vouched for (folder moved, disk error, sign above, changed at the end) are not "half-written".
-  const unsure = d.moved || d.not_flushed || !!d.sign_above || d.late;
+  const unsure = d.clock_back || d.moved || d.not_flushed || !!d.sign_above || d.late;
   $('d-failed').hidden = d.failed === 0; $('d-failed').textContent = (unsure ? T.d_uncounted : T.d_failed)(num(d.failed), d.failed);
   $('d-changed').hidden = d.changed === 0; $('d-changed').textContent = T.d_changed(num(d.changed), d.changed);
   // A collection that was stopped or could not be vouched for keeps a folder name that says so.
-  $('d-open').hidden = d.finished; $('d-open').textContent = d.moved ? T.d_moved(d.folder) : d.not_flushed ? T.d_not_flushed(d.folder) : d.sign_above ? T.d_sign(d.sign_above) : d.late ? T.d_late(d.folder) : d.stopped ? T.d_stopped : T.d_open;
+  $('d-open').hidden = d.finished; $('d-open').textContent = d.clock_back ? T.d_clock(d.folder, !!d.named) : d.moved ? T.d_moved(d.folder) : d.not_flushed ? T.d_not_flushed(d.folder) : d.sign_above ? T.d_sign(d.sign_above) : d.late ? T.d_late(d.folder) : d.stopped ? T.d_stopped : T.d_open;
   // The one case where the folder looks finished and is not: said on a line of its own, with the folder.
   $('d-lost').hidden = !d.sign_lost; $('d-lost').textContent = T.d_lost(d.folder);
   $('d-fail').hidden = d.failed + d.changed === 0;

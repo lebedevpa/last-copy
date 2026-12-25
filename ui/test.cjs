@@ -53,7 +53,7 @@ const read = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
   for (const m of html.matchAll(/data-t="([a-z_]+)"/g)) assert.ok(m[1] in en, 'index.html uses a text that does not exist: ' + m[1]);
   // q48, q54, q55: nowhere does the window advise to delete a folder; an unfinished one is for the person to look into
   for (const [lang, t] of [['en', en], ['ru', ru]]) {
-    const said = [t.unfinished('X', 1), t.unfinished('X, Y', 2), t.active('X', 1), t.active('X, Y', 2), t.d_open, t.d_stopped, t.d_moved('X'), t.d_not_flushed('X'), t.d_sign('X'), t.d_late('X'), t.d_lost('X'), t.unsure('X: e', 1), t.unsure('X: e; Y: e', 2), t.d_moment, t.err.dest_unfinished('X')];
+    const said = [t.unfinished('X', 1), t.unfinished('X, Y', 2), t.active('X', 1), t.active('X, Y', 2), t.d_open, t.d_stopped, t.d_moved('X'), t.d_not_flushed('X'), t.d_sign('X'), t.d_late('X'), t.d_lost('X'), t.unsure('X: e', 1), t.unsure('X: e; Y: e', 2), t.d_moment, t.err.dest_unfinished('X'), t.clock_back, t.time_doubt('3', 3), t.time_doubt('1', 1), t.d_clock('X', false), t.d_clock('X', true), t.waiting, t.rereading('1', '2', 'x', 'y')];
     for (const line of said) assert.ok(typeof line === 'string' && !/delet|remov|eras|удали|удаля|уничтож|убери|убрать|стереть|стирать|сотри/i.test(line), lang + ' advises to delete: ' + line);
   }
   assert.ok(/id="a-active"/.test(html) && /T\.active\(/.test(app), 'a running collection has its own line');
@@ -66,6 +66,41 @@ const read = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
     assert.ok(/check again|проверь ещё раз/i.test(t.d_moment) && t.recheck && t.skip.partial);
   }
   assert.ok(/id="d-moment"/.test(html) && /id="recheck"/.test(html) && /\$\('recheck'\)\.onclick = check/.test(app));
+  // the wait before reading has a line of its own, and so has the last reading of the copies; a clock set back is said
+  // on the answer and on the done screen, and never as "found" or "copied"
+  assert.ok(/p\.phase === 'waiting'\) line = T\.waiting/.test(app) && /p\.phase === 'rereading' \? T\.rereading\(/.test(app), 'waiting and the last reading are shown');
+  assert.ok(/id="a-clock"/.test(html) && /a\.clock_back \? T\.clock_back : T\.time_doubt\(/.test(app) && /d\.clock_back \? T\.d_clock\(d\.folder, !!d\.named\)/.test(app));
+  for (const t of [en, ru]) {
+    assert.ok(t.waiting.length > 20 && !/\$\{/.test(t.waiting));
+    assert.ok(/again|ещё раз|заново/.test(t.clock_back) && /again|заново/.test(t.d_clock('/x', false)) && t.d_clock('/x', true).includes('/x'));
+    // a clock set back at the very end: the folder has its real name, and the window does not call it "not finished" by name
+    assert.ok(/not confirmed|не подтверждена/.test(t.d_clock('/x', true)) && !/says so in its name|сказано в имени/.test(t.d_clock('/x', true)));
+    assert.ok(/says so in its name|сказано в имени/.test(t.d_clock('/x', false)));
+  }
+  // the page itself, fed with ticks as the app sends them: the wait shows its own line and a bar without a value;
+  // the last reading shows its line, a bar and the time left
+  for (const lang of ['en', 'ru']) {
+    const vm = require('node:vm'), events = {}, fields = {};
+    const field = id => fields[id] ??= { classList: { toggle() {} }, removeAttribute(k) { delete this[k]; } };
+    const ctx = vm.createContext({
+      localStorage: { getItem: () => lang }, scrollTo() {},
+      document: { documentElement: {}, getElementById: field, querySelector: field, querySelectorAll: () => [] },
+      __TAURI__: { core: { invoke: async name => name === 'preset' ? ['old', 'new'] : undefined }, event: { listen: (name, f) => { events[name] = f; } } },
+    });
+    ctx.window = ctx;
+    for (const name of ['texts', 'paging', 'app']) vm.runInContext(read(name + '.js'), ctx);
+    await new Promise(r => setImmediate(r));
+    await field('go').onclick();
+    const t = ctx.TEXTS[lang];
+    events.progress({ payload: { phase: 'waiting', files_done: 0, files_total: 0, bytes_done: 0, bytes_total: 0 } });
+    assert.strictEqual(field('work-line').textContent, t.waiting);
+    assert.strictEqual(field('bar').value, undefined, 'the wait has no percentage');
+    assert.strictEqual(field('work-eta').textContent, '');
+    events.progress({ payload: { phase: 'rereading', files_done: 1, files_total: 4, bytes_done: 500, bytes_total: 1000, left: 120 } });
+    assert.ok(field('work-line').textContent.startsWith(t.rereading('2', '4', '', '').slice(0, 20)), field('work-line').textContent);
+    assert.strictEqual(field('bar').value, 500);
+    assert.strictEqual(field('work-eta').textContent, t.eta_min(2));
+  }
   // the page holds no way to start anything by itself: unattended trials live outside ui/, behind a build feature
   for (const f of fs.readdirSync(__dirname).filter(n => /\.(js|html|css)$/.test(n) && n !== 'test.cjs')) {
     const text = read(f);

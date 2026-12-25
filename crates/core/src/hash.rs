@@ -32,11 +32,13 @@ pub struct Reader<'a> {
     /// Bytes actually read from the disks.
     pub bytes: u64,
     buf: Vec<u8>,
+    /// Looked at with every block read, so that a clock set back and forth again between two files does not pass.
+    clock: &'a crate::clock::Clock,
 }
 
 impl<'a> Reader<'a> {
-    pub fn new(cancel: &'a AtomicBool, hook: Option<&'a ReadHook>) -> Self {
-        Reader { cancel, hook, bytes: 0, buf: vec![0; BLOCK] }
+    pub fn new(cancel: &'a AtomicBool, hook: Option<&'a ReadHook>, clock: &'a crate::clock::Clock) -> Self {
+        Reader { cancel, hook, bytes: 0, buf: vec![0; BLOCK], clock }
     }
 
     fn open(&self, e: &FileEntry) -> Result<File, Fail> {
@@ -57,6 +59,7 @@ impl<'a> Reader<'a> {
             if self.cancel.load(Ordering::Relaxed) {
                 return Err(Fail::Cancelled);
             }
+            self.clock.look();
             let want = left.min(BLOCK as u64) as usize;
             let n = match f.read(&mut self.buf[..want]) {
                 Ok(0) => break,

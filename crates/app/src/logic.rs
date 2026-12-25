@@ -101,6 +101,10 @@ pub struct Answer {
     pub skipped: Vec<Skipped>,
     pub old_files: u64,
     pub seconds: f64,
+    /// The clock of this computer fell behind during the check: nothing was counted as found.
+    pub clock_back: bool,
+    /// Files that had a twin and are listed as missing all the same: their times were too fresh to prove it.
+    pub time_doubt: u64,
 }
 
 pub fn answer(r: &Report, heaps: Vec<HeapView>, seconds: f64) -> Answer {
@@ -135,6 +139,8 @@ pub fn answer(r: &Report, heaps: Vec<HeapView>, seconds: f64) -> Answer {
         skipped,
         old_files: r.old_files,
         seconds,
+        clock_back: r.clock_back,
+        time_doubt: r.unsure,
     }
 }
 
@@ -262,8 +268,12 @@ pub struct Gathered {
     pub late: bool,
     /// The disk failed at the end and the folder could not be marked "not finished" again: it looks finished and is not.
     pub sign_lost: bool,
+    /// The clock of this computer fell behind during the collection: nothing is counted.
+    pub clock_back: bool,
+    /// The folder carries its real name (no "not finished" in it), whether the collection is confirmed or not.
+    pub named: bool,
 }
 
 pub fn gathered(c: &Collected) -> Gathered {
-    Gathered { copied: c.copied.len() as u64, failed: c.failed.len() as u64, changed: c.changed.len() as u64, bytes: c.bytes, folder: shown(&c.folder), finished: c.finished, stopped: c.stopped, moved: c.moved, not_flushed: c.not_flushed, sign_above: c.sign_above.as_deref().map(shown), late: c.late, sign_lost: c.sign_lost }
+    Gathered { copied: c.copied.len() as u64, failed: c.failed.len() as u64, changed: c.changed.len() as u64, bytes: c.bytes, folder: shown(&c.folder), finished: c.finished, stopped: c.stopped, moved: c.moved, not_flushed: c.not_flushed, sign_above: c.sign_above.as_deref().map(shown), late: c.late, sign_lost: c.sign_lost, clock_back: c.clock_back, named: !shown(&c.folder).ends_with(lastcopy_core::UNFINISHED) }
 }
