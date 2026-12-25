@@ -445,11 +445,15 @@ fn check_once(old: &Path, new: &Path, opts: &CheckOptions, cancel: &AtomicBool, 
         ok
     };
     let twins: HashSet<&Path> = all.iter().filter(|(_, is_old)| !is_old).flat_map(|(u, _)| u.paths.iter().map(|p| p.as_path())).filter(|p| clear(p)).collect();
-    let in_new: HashSet<Key> = keys
-        .iter()
-        .zip(&all)
-        .filter(|(_, (_, is_old))| !is_old)
-        .filter_map(|(k, (u, _))| k.filter(|k| old_keys.contains(k) && u.paths.iter().any(|p| twins.contains(p.as_path()) && Stamp::under(&new_root, p) == Some(u.entry.stamp()))))
+    // The candidates that passed this last look. All of it is asked of one and the same file: its content was read
+    // (its key is an old file's key), one of its paths lies under no sign, and at that path the disk still shows the
+    // stamp the reading saw. Two files with the same content are two candidates: what is true of one says nothing
+    // about the other.
+    let passed: Vec<usize> = (0..all.len())
+        .filter(|&i| {
+            let (u, is_old) = all[i];
+            !is_old && keys[i].is_some_and(|k| old_keys.contains(&k)) && u.paths.iter().any(|p| twins.contains(p.as_path()) && Stamp::under(&new_root, p) == Some(u.entry.stamp()))
+        })
         .collect();
     // The last question, after the last look at any file: could the stamps be believed all the way? Not if the clock
     // fell behind at any point. And each stamp must have rested when the reading began, or lie safely ahead of the
@@ -458,7 +462,10 @@ fn check_once(old: &Path, new: &Path, opts: &CheckOptions, cancel: &AtomicBool, 
     rep.clock_back = clock.went_back();
     let back = rep.clock_back;
     let sure = |u: &Unit| !back && clock::rests(&u.entry.stamp(), seen, end);
-    let in_new_sure: HashSet<Key> = keys.iter().zip(&all).filter(|(_, (u, is_old))| !is_old && sure(u)).filter_map(|(k, _)| k.filter(|k| in_new.contains(k))).collect();
+    // Only now are the candidates brought down to keys of content, and `sure` is asked of the very candidates that
+    // passed the look: a key is a twin's key if one whole candidate passed everything.
+    let in_new: HashSet<Key> = passed.iter().filter_map(|&i| keys[i]).collect();
+    let in_new_sure: HashSet<Key> = passed.iter().filter(|&&i| sure(all[i].0)).filter_map(|&i| keys[i]).collect();
     // (a twin may be one of several files with the same content: one that rests is enough)
     let mut unsure = 0u64;
     for dir in late.unfinished {

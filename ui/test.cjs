@@ -53,7 +53,7 @@ const read = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
   for (const m of html.matchAll(/data-t="([a-z_]+)"/g)) assert.ok(m[1] in en, 'index.html uses a text that does not exist: ' + m[1]);
   // q48, q54, q55: nowhere does the window advise to delete a folder; an unfinished one is for the person to look into
   for (const [lang, t] of [['en', en], ['ru', ru]]) {
-    const said = [t.unfinished('X', 1), t.unfinished('X, Y', 2), t.active('X', 1), t.active('X, Y', 2), t.d_open, t.d_stopped, t.d_moved('X'), t.d_not_flushed('X'), t.d_sign('X'), t.d_late('X'), t.d_lost('X'), t.unsure('X: e', 1), t.unsure('X: e; Y: e', 2), t.d_moment, t.err.dest_unfinished('X'), t.clock_back, t.time_doubt('3', 3), t.time_doubt('1', 1), t.d_clock('X', false), t.d_clock('X', true), t.waiting, t.rereading('1', '2', 'x', 'y')];
+    const said = [t.unfinished('X', 1), t.unfinished('X, Y', 2), t.active('X', 1), t.active('X, Y', 2), t.d_open, t.d_stopped, t.d_moved('X'), t.d_not_flushed('X'), t.d_sign('X'), t.d_late('X'), t.d_lost('X'), t.unsure('X: e', 1), t.unsure('X: e; Y: e', 2), t.d_moment, t.err.dest_unfinished('X'), t.clock_back, t.time_doubt('3', 3), t.time_doubt('1', 1), t.d_clock('X', false), t.d_clock('X', true), t.d_unproven('1', 1), t.d_unproven('3', 3), t.stopped_title(0, 2), t.waiting, t.rereading('1', '2', 'x', 'y')];
     for (const line of said) assert.ok(typeof line === 'string' && !/delet|remov|eras|удали|удаля|уничтож|убери|убрать|стереть|стирать|сотри/i.test(line), lang + ' advises to delete: ' + line);
   }
   assert.ok(/id="a-active"/.test(html) && /T\.active\(/.test(app), 'a running collection has its own line');
@@ -76,6 +76,14 @@ const read = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
     // a clock set back at the very end: the folder has its real name, and the window does not call it "not finished" by name
     assert.ok(/not confirmed|не подтверждена/.test(t.d_clock('/x', true)) && !/says so in its name|сказано в имени/.test(t.d_clock('/x', true)));
     assert.ok(/says so in its name|сказано в имени/.test(t.d_clock('/x', false)));
+  }
+  // copies that Stop left without the last comparison: a line of their own, never added to the number of copies, and
+  // the title does not say "nothing was copied" over a folder that holds them
+  assert.ok(/id="d-unproven"/.test(html) && /\$\('d-unproven'\)\.hidden = u === 0/.test(app) && /T\.stopped_title\(n, u\)/.test(app) && /const d = S\.done, n = d\.copied;/.test(app));
+  for (const t of [en, ru]) {
+    assert.ok(/not compared|не сверено/.test(t.d_unproven('2', 2)) && /not counted|не считаются/.test(t.d_unproven('2', 2)) && t.d_unproven('2', 2).includes('2'));
+    assert.notStrictEqual(t.stopped_title(0, 2), t.stopped_title(0, 0));
+    assert.ok(/compared|сверили/.test(t.stopped_title(0, 2)) && t.stopped_title(0) === t.stopped_title(0, 0));
   }
   // the page itself, fed with ticks as the app sends them: the wait shows its own line and a bar without a value;
   // the last reading shows its line, a bar and the time left

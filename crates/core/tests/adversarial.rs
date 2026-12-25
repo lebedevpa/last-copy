@@ -595,7 +595,8 @@ fn q38_an_interrupted_collection_in_the_new_place_gives_no_twins_and_is_named() 
     // because its name says the person is free to throw it away.
     fs::remove_dir_all(&left).unwrap();
     let stopped = stop_after_first(&r, &l.new);
-    assert_eq!(stopped.copied.len(), 1);
+    // (written and named, but Stop came before the last reading: listed apart, not counted)
+    assert_eq!((stopped.copied.len(), stopped.unproven.len()), (0, 1));
     let r = run(&l);
     assert_eq!((r.matched, r.only_old.len(), r.new_unfinished.clone()), (0, 2, vec![stopped.folder]));
 }
@@ -696,7 +697,8 @@ fn interrupted(l: &Lab) -> (Report, Collected) {
     put(&l.old, "set/b.bin", &stuff(300_000, 2));
     let r = run(l);
     let c = stop_after_first(&r, &l.new);
-    assert_eq!(c.copied.len(), 1);
+    // (the whole copy is there; Stop came before its last reading, so it is listed apart and not counted)
+    assert_eq!((c.copied.len(), c.unproven.len()), (0, 1));
     (r, c)
 }
 

@@ -340,8 +340,9 @@ fn interrupted_collection_is_a_folder_that_says_so_and_the_next_one_starts_fresh
     assert!(c.folder.to_string_lossy().ends_with("Only on the old disk (not finished, Last Copy)"), "{:?}", c.folder);
     assert!(!l.got().exists(), "the real name is given only to a finished collection");
     let left = snapshot(&c.folder);
-    // two proven copies and the file that says, from inside, that this folder is not finished
-    assert_eq!((left.len(), c.copied.len()), (3, 2), "{:?}", left.iter().map(|f| &f.0).collect::<Vec<_>>());
+    // two whole copies and the file that says, from inside, that this folder is not finished. Stop came before the
+    // copies were read for the last time, so they are listed apart and none is counted.
+    assert_eq!((left.len(), c.copied.len(), c.unproven.len()), (3, 0, 2), "{:?}", left.iter().map(|f| &f.0).collect::<Vec<_>>());
     assert!(c.folder.join(lastcopy_core::MARK).is_file());
     for f in left.iter().filter(|f| f.0.file_name().unwrap() != lastcopy_core::MARK) {
         let i: u8 = f.0.file_name().unwrap().to_str().unwrap()[1..2].parse().unwrap();
@@ -1133,4 +1134,70 @@ fn a_clock_set_back_during_the_very_last_look_means_nothing_is_counted() {
     assert!(c.failed.iter().all(|p| p.detail.contains("clock")), "{c:?}");
     // it happened after the folder got its name: the folder is the finished-looking one, and the answer says no
     assert_eq!(c.folder, l.got());
+}
+
+#[test]
+fn what_is_true_of_one_twin_does_not_vouch_for_another() {
+    // Two files in the new place hold what the old file holds. One has rested, and is rewritten while the old place
+    // is looked at again. The other is not touched, but its date is too close to the clock to be believed. Each fails
+    // one question and passes the other; no single file passes both, so nothing is found.
+    let pair = |spoil: bool| {
+        let l = lab();
+        put(&l.old, "m.bin", &stuff(9000, 91));
+        let z = put(&l.new, "z.bin", &stuff(9000, 91));
+        rested();
+        let y = put(&l.new, "y.bin", &stuff(9000, 91));
+        dated_ahead(&y, 5);
+        let mut done = false;
+        let r = check(&l.old, &l.new, &CheckOptions::default(), &AtomicBool::new(false), &mut |p| {
+            if p.phase == Phase::Confirming && !done {
+                done = true;
+                if spoil {
+                    fs::write(&z, stuff(9000, 92)).unwrap();
+                }
+            }
+        })
+        .unwrap();
+        assert!(done && !r.clock_back);
+        accounted(&r);
+        (r.matched, r.unsure, r.only_old.len())
+    };
+    assert_eq!(pair(true), (0, 1, 1));
+    // with the rested one left alone, it is a twin by itself: one whole candidate is enough
+    assert_eq!(pair(false), (1, 0, 0));
+}
+
+#[test]
+fn a_copy_that_stop_left_without_its_last_reading_is_listed_apart_and_not_counted() {
+    // stopped while the copies rest: the copy is written and named, and nobody has read it since
+    let l = lab();
+    put(&l.old, "a.bin", &stuff(9000, 93));
+    let r = run(&l);
+    let cancel = AtomicBool::new(false);
+    let c = collect(&r, &l.out, &CollectOptions::default(), &cancel, &mut |p| {
+        if p.phase == Phase::Waiting {
+            cancel.store(true, Ordering::SeqCst);
+        }
+    })
+    .unwrap();
+    assert!(c.stopped && !c.finished && c.copied.is_empty() && c.bytes == 0 && c.failed.is_empty(), "{c:?}");
+    assert_eq!(c.unproven, vec![(l.old.join("a.bin"), c.folder.join("a.bin"))]);
+    assert!(c.folder.to_string_lossy().ends_with(UNFINISHED));
+    // stopped in the last reading, after the first copy was read to the end and before the second was: the first is
+    // counted, the second is not
+    let l = lab();
+    put(&l.old, "a.bin", &stuff(9000, 94));
+    put(&l.old, "b.bin", &stuff(3_000_000, 95));
+    let r = run(&l);
+    let cancel = AtomicBool::new(false);
+    let c = collect(&r, &l.out, &CollectOptions::default(), &cancel, &mut |p| {
+        if p.phase == Phase::Rereading && p.files_done == 1 {
+            cancel.store(true, Ordering::SeqCst);
+        }
+    })
+    .unwrap();
+    assert!(c.stopped && !c.finished && c.failed.is_empty(), "{c:?}");
+    assert_eq!((c.copied.clone(), c.bytes), (vec![(l.old.join("a.bin"), c.folder.join("a.bin"))], 9000), "{c:?}");
+    assert_eq!(c.unproven, vec![(l.old.join("b.bin"), c.folder.join("b.bin"))]);
+    assert!(c.folder.to_string_lossy().ends_with(UNFINISHED));
 }

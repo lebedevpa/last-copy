@@ -247,8 +247,10 @@ impl Sheet {
 /// What the window says after a collection. Every number comes from the last look the core took at the folder.
 #[derive(Serialize, Clone)]
 pub struct Gathered {
-    /// Copies that are in the folder and were proven.
+    /// Copies that are in the folder, were read again to the end under their real names and proven.
     pub copied: u64,
+    /// Copies that were written and named, but that Stop left without the last reading: not counted in `copied`.
+    pub unproven: u64,
     pub failed: u64,
     /// Not copied because the file is not, or did not stay, what the check saw.
     pub changed: u64,
@@ -275,5 +277,5 @@ pub struct Gathered {
 }
 
 pub fn gathered(c: &Collected) -> Gathered {
-    Gathered { copied: c.copied.len() as u64, failed: c.failed.len() as u64, changed: c.changed.len() as u64, bytes: c.bytes, folder: shown(&c.folder), finished: c.finished, stopped: c.stopped, moved: c.moved, not_flushed: c.not_flushed, sign_above: c.sign_above.as_deref().map(shown), late: c.late, sign_lost: c.sign_lost, clock_back: c.clock_back, named: !shown(&c.folder).ends_with(lastcopy_core::UNFINISHED) }
+    Gathered { copied: c.copied.len() as u64, unproven: c.unproven.len() as u64, failed: c.failed.len() as u64, changed: c.changed.len() as u64, bytes: c.bytes, folder: shown(&c.folder), finished: c.finished, stopped: c.stopped, moved: c.moved, not_flushed: c.not_flushed, sign_above: c.sign_above.as_deref().map(shown), late: c.late, sign_lost: c.sign_lost, clock_back: c.clock_back, named: !shown(&c.folder).ends_with(lastcopy_core::UNFINISHED) }
 }

@@ -193,7 +193,9 @@ function paintAnswer() {
 function paintDone() {
   const d = S.done, n = d.copied;
   $('n-done').textContent = num(n);
-  $('d-title').textContent = d.stopped ? T.stopped_title(n) : T.done_title(n);
+  // copies that Stop left without the last comparison are named apart and never added to n
+  const u = d.unproven || 0;
+  $('d-title').textContent = d.stopped ? T.stopped_title(n, u) : T.done_title(n);
   $('d-where').textContent = T.where(d.folder, n);
   // n counts only copies that were in the folder and proven at the very end of the run
   $('n-done').parentElement.classList.toggle('calm', n === 0);
@@ -202,6 +204,7 @@ function paintDone() {
   // Whole copies that could not be vouched for (folder moved, disk error, sign above, changed at the end) are not "half-written".
   const unsure = d.clock_back || d.moved || d.not_flushed || !!d.sign_above || d.late;
   $('d-failed').hidden = d.failed === 0; $('d-failed').textContent = (unsure ? T.d_uncounted : T.d_failed)(num(d.failed), d.failed);
+  $('d-unproven').hidden = u === 0; $('d-unproven').textContent = T.d_unproven(num(u), u);
   $('d-changed').hidden = d.changed === 0; $('d-changed').textContent = T.d_changed(num(d.changed), d.changed);
   // A collection that was stopped or could not be vouched for keeps a folder name that says so.
   $('d-open').hidden = d.finished; $('d-open').textContent = d.clock_back ? T.d_clock(d.folder, !!d.named) : d.moved ? T.d_moved(d.folder) : d.not_flushed ? T.d_not_flushed(d.folder) : d.sign_above ? T.d_sign(d.sign_above) : d.late ? T.d_late(d.folder) : d.stopped ? T.d_stopped : T.d_open;

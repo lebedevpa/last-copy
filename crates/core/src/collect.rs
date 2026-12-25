@@ -54,11 +54,15 @@ pub struct Collected {
     pub finished: bool,
     /// The person pressed Stop.
     pub stopped: bool,
-    /// (where it was in the old place, where the copy is). Every pair was looked at again at the very end:
-    /// the copy is in the folder and is the file we proved. In a finished collection every copy was also read
-    /// once more from the disk, under its real name, after its stamp had rested. A stopped collection has no such
-    /// second reading: its copies were read back once, before they got their names.
+    /// (where it was in the old place, where the copy is). Every copy here was read once more from the disk, under
+    /// its real name, to the end, after its stamp had rested, and was looked at again at the very end: it is in
+    /// the folder and is the file we proved. Also in a collection that was stopped: what was not read again to the
+    /// end is in `unproven`, never here.
     pub copied: Vec<(PathBuf, PathBuf)>,
+    /// (where it was in the old place, where the copy is) for copies that were written and got their names, but
+    /// that Stop left without the last reading: read back once before the name, not compared since. They are in
+    /// the folder with an untouched stamp and are not vouched for. Only a stopped collection has them.
+    pub unproven: Vec<(PathBuf, PathBuf)>,
     /// Could not be copied, or the copy did not survive until the end.
     pub failed: Vec<Problem>,
     /// Not copied: the file in the old place is not, or did not stay, what the check saw. Never counted as a success.
@@ -527,13 +531,15 @@ pub fn collect_items(report: &Report, items: &[&Missing], parent: &Path, opts: &
     // still the files we proved.
     let look = |rel: &Path| descend(&root, rel, None).ok().and_then(|d| d.as_ref().unwrap_or(&root).stamp(rel.file_name().unwrap_or_default()));
     let mut intact = true;
-    let mut kept: Vec<(PathBuf, PathBuf, Stamp)> = Vec::new();
+    // (old path, place in the folder, stamp, whether this very copy was read again to the end and had rested)
+    let mut kept: Vec<(PathBuf, PathBuf, Stamp, bool)> = Vec::new();
     // Every copy got its name a moment ago, and that moved its change time: a stamp this fresh cannot tell a change
     // made in the same step of the disk's times. So, once for the whole folder, we wait until the stamps have rested,
     // and then every copy is read once more from the disk, under its real name, and must be the bytes we wrote, with
     // the same stamp before the reading and after it. From then on every change moves the stamp, and the last looks
     // below see it. All of this comes before the folder gets its name and before the sign comes off.
-    // A collection that was stopped is not waited for and not read again: it stays "not finished" whatever it holds.
+    // A collection that was stopped is not waited for and not read on: it stays "not finished" whatever it holds,
+    // and a copy that was not read again to the end is never counted, only listed as written and not compared.
     let total: u64 = proven.iter().map(|p| p.2.size).sum();
     let mut seen = clock.look();
     if !out.stopped && !proven.is_empty() {
@@ -547,6 +553,7 @@ pub fn collect_items(report: &Report, items: &[&Missing], parent: &Path, opts: &
     for (i, (src, rel, stamp, wrote)) in proven.into_iter().enumerate() {
         let mut good = look(&rel) == Some(stamp);
         let mut near = false;
+        let mut again = false;
         if good && !out.stopped {
             let before = read;
             let mut since = 0u64;
@@ -567,13 +574,14 @@ pub fn collect_items(report: &Report, items: &[&Missing], parent: &Path, opts: &
                 Ok(same) => {
                     near = same && !rests(&stamp, seen, clock.look());
                     good = same && !near;
+                    again = good;
                 }
                 Err(_) => out.stopped = true,
             }
             progress(&Progress { phase: Phase::Rereading, files_done: i as u64 + 1, files_total: count, bytes_done: read, bytes_total: total });
         }
         if good {
-            kept.push((src, rel, stamp));
+            kept.push((src, rel, stamp, again));
         } else {
             intact = false;
             let detail = if near { NEAR_DATE } else { "new folder: the copy was changed or removed before the collection ended" };
@@ -651,8 +659,8 @@ pub fn collect_items(report: &Report, items: &[&Missing], parent: &Path, opts: &
         None
     };
     // (what is counted is put aside until the clock has been asked one last time, after the last of these looks)
-    let mut counted: Vec<(PathBuf, PathBuf, u64)> = Vec::new();
-    for (src, rel, stamp) in kept {
+    let mut counted: Vec<(PathBuf, PathBuf, u64, bool)> = Vec::new();
+    for (src, rel, stamp, again) in kept {
         if let Some(hook) = &opts.last_look_hook {
             hook(&out.folder.join(&rel));
         }
@@ -661,7 +669,8 @@ pub fn collect_items(report: &Report, items: &[&Missing], parent: &Path, opts: &
             // in a place every later check will pass by.
             Some(detail) => out.failed.push(Problem { path: src, kind: ProblemKind::ReadError, detail: detail.into() }),
             // a date that the clock has come close to since the copy was read: its stamp no longer proves anything
-            None if !(out.stopped || rests(&stamp, seen, clock.look())) => {
+            // (asked of the copies that were read again; one that Stop left unread claims nothing a stamp could spoil)
+            None if again && !rests(&stamp, seen, clock.look()) => {
                 out.late = true;
                 out.failed.push(Problem { path: src, kind: ProblemKind::ReadError, detail: NEAR_DATE.into() });
             }
@@ -673,14 +682,16 @@ pub fn collect_items(report: &Report, items: &[&Missing], parent: &Path, opts: &
                 out.late = true;
                 out.failed.push(Problem { path: src, kind: ProblemKind::ReadError, detail: "new folder: the folder of this copy got a sign of an unfinished collection".into() });
             }
-            None => counted.push((src, out.folder.join(rel), stamp.size)),
+            None => counted.push((src, out.folder.join(rel), stamp.size, again)),
         }
     }
     // The watch on the clock is asked after the very last look at the very last copy. If the clock fell behind at
     // any point up to here, also during the looks above, no stamp of this run proves anything: nothing is counted.
     out.clock_back = clock.went_back();
-    for (src, copy, size) in counted {
-        if out.clock_back {
+    for (src, copy, size, again) in counted {
+        if !again {
+            out.unproven.push((src, copy));
+        } else if out.clock_back {
             out.failed.push(Problem { path: src, kind: ProblemKind::ReadError, detail: CLOCK.into() });
         } else {
             out.bytes += size;
