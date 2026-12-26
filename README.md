@@ -35,7 +35,7 @@ More in [how it works](docs/how-it-works.md).
 
 ## Install
 
-**Downloads will appear in [Releases](https://github.com/lebedevpa/last-copy/releases).** There is no released file yet; what follows is the plan, and how to build it yourself today.
+**Download it from [Releases](https://github.com/lebedevpa/last-copy/releases).** The current version is 0.9.0 (beta), for Linux on x86-64.
 
 **AppImage** (one file, x86-64): the main download. Make it executable and run it:
 
@@ -44,11 +44,11 @@ chmod +x last-copy_0.9.0_amd64.AppImage
 ./last-copy_0.9.0_amd64.AppImage
 ```
 
-Checksums will be in `SHA256SUMS` next to the files. The AppImage and the .deb are built by [the workflow in this repository](.github/workflows/release.yml) on Ubuntu 22.04, from the tagged source.
+Checksums are in `SHA256SUMS` next to the files. The AppImage and the .deb are built by [the workflow in this repository](.github/workflows/release.yml) on Ubuntu 22.04, from the tagged source.
 
-Systems the AppImage was tried on: **none yet.** It has never been built or run. This list will be filled in as it is tried; until then nobody can say on which systems it works.
+Systems the AppImage was tried on: Arch Linux (Omarchy, Hyprland). On other systems it has not been tried yet; this list grows as it is tried.
 
-**Debian and Ubuntu** (22.04 or newer, Debian 12 or newer): `sudo apt install ./last-copy_0.9.0_amd64.deb`. It needs `libwebkit2gtk-4.1-0`, `libgtk-3-0` and `xdg-utils`; apt installs them.
+**Debian and Ubuntu** (22.04 or newer, Debian 12 or newer): `sudo apt install ./last-copy_0.9.0_amd64.deb`. It needs `libwebkit2gtk-4.1-0`, `libgtk-3-0` and `xdg-utils`; apt installs them. The .deb has been built and its contents checked, but it has not been installed on a real system yet.
 
 **Arch Linux**: a `PKGBUILD` is in [packaging/arch](packaging/arch). It builds from the tagged source.
 
