@@ -12,7 +12,7 @@ checkdepends=('nodejs')
 options=('!lto')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 # Set after the tag exists: updpkgsums && makepkg --printsrcinfo > .SRCINFO
-sha256sums=('SET_AFTER_TAGGING')
+sha256sums=('d14ae0ca42bf43ed9363b82cab97b9164de0f9c6dbc7fe3eb9285d57ae76491f')
 
 prepare() {
   cd "$pkgname-$pkgver"

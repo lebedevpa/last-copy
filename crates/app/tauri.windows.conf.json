@@ -1,0 +1,30 @@
+{
+  "productName": "Last Copy",
+  "bundle": {
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "English",
+          "Russian"
+        ],
+        "displayLanguageSelector": false
+      }
+    },
+    "resources": {
+      "../../LICENSE": "LICENSE.txt",
+      "../../THIRD-PARTY-LICENSES": "THIRD-PARTY-LICENSES.txt",
+      "../../THIRD-PARTY.md": "THIRD-PARTY.md"
+    }
+  }
+}

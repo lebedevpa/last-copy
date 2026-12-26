@@ -3,7 +3,7 @@ use crate::{Error, Problem, ProblemKind, SkipReason};
 use std::collections::BTreeMap;
 use std::fs;
 use std::io;
-use std::os::unix::fs::{FileTypeExt, MetadataExt, OpenOptionsExt};
+use crate::platform;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -12,7 +12,7 @@ pub struct FileEntry {
     pub path: PathBuf,
     pub size: u64,
     pub dev: u64,
-    pub ino: u64,
+    pub ino: platform::Number,
     pub nlink: u64,
     pub mtime_ns: i128,
     pub ctime_ns: i128,
@@ -23,41 +23,10 @@ pub struct FileEntry {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Stamp {
     pub dev: u64,
-    pub ino: u64,
+    pub ino: platform::Number,
     pub size: u64,
     pub mtime_ns: i128,
     pub ctime_ns: i128,
-}
-
-impl Stamp {
-    pub fn of(m: &fs::Metadata) -> Stamp {
-        Stamp {
-            dev: m.dev(),
-            ino: m.ino(),
-            size: m.len(),
-            mtime_ns: m.mtime() as i128 * 1_000_000_000 + m.mtime_nsec() as i128,
-            ctime_ns: m.ctime() as i128 * 1_000_000_000 + m.ctime_nsec() as i128,
-        }
-    }
-
-    /// The stamp of the plain file at `path`, which lies under `root`. No link is followed anywhere on the way from
-    /// `root` down: with a link in place of the file or of any folder above it, with a folder or nothing there, `None`.
-    pub fn under(root: &Path, path: &Path) -> Option<Stamp> {
-        let rel = path.strip_prefix(root).ok()?;
-        let mut cur = root.to_path_buf();
-        let mut parts = rel.components().peekable();
-        while let Some(c) = parts.next() {
-            cur.push(c);
-            let m = fs::symlink_metadata(&cur).ok()?;
-            if parts.peek().is_none() {
-                return m.file_type().is_file().then(|| Stamp::of(&m));
-            }
-            if !m.file_type().is_dir() {
-                return None;
-            }
-        }
-        None
-    }
 }
 
 impl FileEntry {
@@ -123,18 +92,17 @@ pub fn sign_at(path: &Path) -> Sign {
         return Sign::No;
     }
     let mut held = Vec::new();
-    match fs::OpenOptions::new().read(true).custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK).open(path).and_then(|f| f.take(SIGN.len() as u64 + 1).read_to_end(&mut held)) {
+    match platform::open_mark(path).and_then(|f| f.take(SIGN.len() as u64 + 1).read_to_end(&mut held)) {
         Ok(_) if held == SIGN => Sign::Ours,
         Ok(_) => Sign::No,
         // swapped for a link or gone since we looked: then it is not our file
-        Err(e) if e.raw_os_error() == Some(libc::ELOOP) || e.kind() == io::ErrorKind::NotFound => Sign::No,
+        Err(e) if platform::link_error(&e) || e.kind() == io::ErrorKind::NotFound => Sign::No,
         Err(e) => Sign::Unsure(e),
     }
 }
 
 /// Whether `dir` itself is the folder of a collection that is not finished.
 pub fn left(dir: &Path) -> Option<Left> {
-    use std::os::fd::AsRawFd;
     let mark = dir.join(MARK);
     match sign_at(&mark) {
         Sign::No => dir.file_name().is_some_and(|n| n.as_encoded_bytes().ends_with(UNFINISHED.as_bytes())).then_some(Left::Unfinished),
@@ -142,7 +110,7 @@ pub fn left(dir: &Path) -> Option<Left> {
         Sign::Ours => {
             // The run that writes here holds the lock for as long as it lives. Where locks do not work (some network
             // disks) a running collection simply reads as an interrupted one.
-            let busy = fs::OpenOptions::new().read(true).custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK).open(&mark).is_ok_and(|f| unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_SH | libc::LOCK_NB) } != 0 && io::Error::last_os_error().raw_os_error() == Some(libc::EWOULDBLOCK));
+            let busy = platform::mark_busy(&mark);
             Some(if busy { Left::Active } else { Left::Unfinished })
         }
     }
@@ -212,19 +180,6 @@ fn junk_file(name: &str) -> Option<SkipReason> {
     }
 }
 
-/// A file that lives only in iCloud: reading it would download it, so it is reported instead.
-fn cloud_only(name: &str, _meta: &fs::Metadata) -> bool {
-    #[cfg(target_os = "macos")]
-    {
-        use std::os::macos::fs::MetadataExt as _;
-        const SF_DATALESS: u32 = 0x4000_0000;
-        if _meta.st_flags() & SF_DATALESS != 0 {
-            return true;
-        }
-    }
-    name.starts_with('.') && name.ends_with(".icloud") && name.len() > ".icloud".len() + 1
-}
-
 /// `root` must be canonical. `exclude` is the other place when it sits inside this one.
 /// `skip_unfinished` is set for the new place. There a file with our "still being written" ending is never listed,
 /// wherever it lies: half a file is no copy. And a folder of a collection that is not finished is named in the result and not entered,
@@ -242,7 +197,7 @@ pub fn walk(root: &Path, exclude: Option<&Path>, skip_unfinished: bool, cancel: 
         if cancel.load(Ordering::Relaxed) {
             return Err(Error::Cancelled);
         }
-        let rd = match fs::read_dir(&dir) {
+        let (rd, _guard) = match platform::list(&dir) {
             Ok(rd) => rd,
             Err(e) => {
                 // Reported whatever the folder is called: a name that looks like junk proves nothing about what we could not see.
@@ -253,7 +208,7 @@ pub fn walk(root: &Path, exclude: Option<&Path>, skip_unfinished: bool, cancel: 
         let mut names = Vec::new();
         for ent in rd {
             match ent {
-                Ok(ent) => names.push(ent.file_name()),
+                Ok(ent) => names.push((ent.file_name(), platform::hint(&ent))),
                 Err(e) => {
                     out.problems.push(Problem { path: dir.clone(), kind: ProblemKind::FolderUnreadable, detail: e.to_string() });
                     break;
@@ -263,9 +218,14 @@ pub fn walk(root: &Path, exclude: Option<&Path>, skip_unfinished: bool, cancel: 
         names.sort();
         let parent = dir.file_name().map(lower);
         let mut subdirs = Vec::new();
-        for name in names {
+        for (name, hint) in names {
             let path = dir.join(&name);
             let low = lower(&name);
+            // Recall-on-open is only reported by directory enumeration. Inspect it before opening the item.
+            if let Some((kind, detail)) = platform::skip_before_open(&name, hint) {
+                out.problems.push(Problem { path, kind, detail: detail.into() });
+                continue;
+            }
             let meta = match fs::symlink_metadata(&path) {
                 Ok(m) => m,
                 Err(e) => {
@@ -276,6 +236,10 @@ pub fn walk(root: &Path, exclude: Option<&Path>, skip_unfinished: bool, cancel: 
                 }
             };
             let ft = meta.file_type();
+            if let Some((kind, detail)) = platform::unavailable(&meta) {
+                out.problems.push(Problem { path, kind, detail: detail.into() });
+                continue;
+            }
             if ft.is_dir() {
                 if exclude == Some(path.as_path()) {
                     continue;
@@ -307,9 +271,9 @@ pub fn walk(root: &Path, exclude: Option<&Path>, skip_unfinished: bool, cancel: 
             } else if ft.is_symlink() {
                 // The content behind a link is not copied by us and not counted as present. A link that stays inside this
                 // place points at a file we check anyway; any other link is named so the person can look at it.
-                let inside = fs::canonicalize(&path).map(|t| t.starts_with(root)).unwrap_or(false);
+                let inside = platform::canonicalize(&path).map(|t| t.starts_with(root)).unwrap_or(false);
                 skip(if inside { SkipReason::LinkInside } else { SkipReason::LinkOutside }, 0);
-            } else if ft.is_fifo() || ft.is_socket() || ft.is_block_device() || ft.is_char_device() || !ft.is_file() {
+            } else if !ft.is_file() {
                 skip(SkipReason::Special, 0);
             } else if let Some(why) = junk_file(&low) {
                 skip(why, meta.len());
@@ -320,22 +284,19 @@ pub fn walk(root: &Path, exclude: Option<&Path>, skip_unfinished: bool, cancel: 
                 // in the new place: never a twin of anything
             } else if ours && name.as_encoded_bytes().ends_with(PARTIAL.as_bytes()) {
                 skip(SkipReason::Partial, meta.len());
-            } else if cloud_only(&low, &meta) {
+            } else if platform::cloud_only(&low, &meta) {
                 // Asked before "is it empty": a placeholder of a cloud file may well have no bytes of its own.
                 out.problems.push(Problem { path, kind: ProblemKind::CloudOnly, detail: String::new() });
             } else if meta.len() == 0 {
                 // An empty file holds nothing that could be lost. It is neither a loss nor a match: it is counted and left out.
                 skip(SkipReason::Empty, 0);
             } else {
-                out.files.push(FileEntry {
-                    path,
-                    size: meta.len(),
-                    dev: meta.dev(),
-                    ino: meta.ino(),
-                    nlink: meta.nlink(),
-                    mtime_ns: meta.mtime() as i128 * 1_000_000_000 + meta.mtime_nsec() as i128,
-                    ctime_ns: meta.ctime() as i128 * 1_000_000_000 + meta.ctime_nsec() as i128,
-                });
+                match platform::entry(&path, &meta) {
+                    Ok((s, nlink)) => out.files.push(FileEntry {
+                        path, size: s.size, dev: s.dev, ino: s.ino, nlink, mtime_ns: s.mtime_ns, ctime_ns: s.ctime_ns,
+                    }),
+                    Err(e) => out.problems.push(Problem { path, kind: kind_of(&e), detail: e.to_string() }),
+                }
             }
         }
         // Depth first, in name order: on a spinning disk neighbours in a folder tend to be neighbours on the platter.

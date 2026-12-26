@@ -13,6 +13,6 @@ pkgbase = last-copy
 	depends = hicolor-icon-theme
 	options = !lto
 	source = last-copy-0.9.0.tar.gz::https://github.com/lebedevpa/last-copy/archive/refs/tags/v0.9.0.tar.gz
-	sha256sums = SET_AFTER_TAGGING
+	sha256sums = d14ae0ca42bf43ed9363b82cab97b9164de0f9c6dbc7fe3eb9285d57ae76491f
 
 pkgname = last-copy

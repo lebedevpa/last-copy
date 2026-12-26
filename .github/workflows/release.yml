@@ -1,5 +1,5 @@
 name: release
-# A version tag builds the .deb and the AppImage on Ubuntu 22.04, runs the tests first, and attaches the files with their
+# A version tag builds the .deb and the AppImage on Ubuntu 22.04 and the installer on Windows, runs the tests first, and attaches the files with their
 # checksums to a DRAFT release. Publishing the draft is a person's click.
 on:
   push:
@@ -113,8 +113,42 @@ jobs:
           path: out.tar
           retention-days: 3
 
+  windows:
+    needs: metainfo
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tests of the core
+        run: cargo test -p lastcopy-core --locked
+      - name: Build the installer
+        shell: bash
+        working-directory: crates/app
+        run: |
+          # no path of the build machine inside the program
+          export RUSTFLAGS="--remap-path-prefix=$(cygpath -w "$GITHUB_WORKSPACE")=/build --remap-path-prefix=$(cygpath -w "$HOME/.cargo")=/cargo"
+          npx --yes "@tauri-apps/cli@$TAURI_CLI_VERSION" build
+      - name: No trial code in the program
+        shell: bash
+        run: |
+          if grep -aqE "LASTCOPY_|unattended trials" target/release/last-copy.exe; then echo "trial code in a release build"; exit 1; fi
+      - name: Install it, walk the real window, compare the copies, uninstall
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\windows\try.ps1
+      - name: One name for the installer
+        shell: bash
+        run: |
+          mkdir out
+          cp target/release/bundle/nsis/*-setup.exe "out/last-copy_${GITHUB_REF_NAME#v}_x64-setup.exe"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: out/*.exe
+          retention-days: 3
+
   draft:
-    needs: build
+    needs: [build, windows]
     runs-on: ubuntu-22.04
     permissions:
       contents: write        # only this job may write, and only to make the draft release
@@ -122,6 +156,10 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: files
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows
+          path: windows
       - name: Draft release with the files
         env:
           GH_TOKEN: ${{ github.token }}
@@ -129,6 +167,9 @@ jobs:
         run: |
           mkdir out && tar -xf out.tar -C out && cd out
           sha256sum -c SHA256SUMS
+          cp ../windows/*.exe .
+          sha256sum last-copy_*-setup.exe >> SHA256SUMS
+          cat SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Last Copy ${GITHUB_REF_NAME#v} (beta)" \
             --notes "Built from the tagged source by the workflow in this repository. Checksums: SHA256SUMS." \
             last-copy_* SHA256SUMS

@@ -65,4 +65,6 @@ Someone with access to your folders who deliberately swaps files at the right mi
 - Locks do not work on some network disks; there, a collection that is running reads as an interrupted one.
 - Disk failures and late-arriving sync files were simulated in tests, not produced with real failing hardware.
 - Picture previews: JPEG, PNG, GIF, WebP, BMP, TIFF. HEIC and RAW files are compared and copied like any file but have no preview.
-- macOS: not tested. Windows: not supported.
+- Windows: only local disks with NTFS or ReFS. FAT and exFAT (most USB sticks and memory cards) and network folders are refused, because there the program cannot tell a file from its later self reliably. Files that OneDrive or another cloud keeps only online are not downloaded and are listed as not checked. Alternate data streams are not compared or copied.
+- Windows: the tests and the whole path through the window were run on GitHub's Windows Server 2025 machine, not on a home computer yet.
+- macOS: the core's tests passed on one Mac (Apple silicon, macOS 26, APFS), and the check was tried in the window there. Collecting in the window and files kept only in iCloud were not tried.

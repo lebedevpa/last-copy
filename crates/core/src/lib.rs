@@ -13,7 +13,17 @@
 //! 4. Nothing here touches the network.
 mod clock;
 mod collect;
-mod dirs;
+#[cfg(unix)]
+#[path = "platform/unix.rs"]
+mod platform;
+#[cfg(windows)]
+#[path = "platform/windows.rs"]
+mod platform;
+#[cfg(any(windows, test))]
+#[path = "platform/windows_path.rs"]
+mod windows_path;
+#[cfg(windows)]
+pub use platform::explorer_path;
 mod eta;
 mod hash;
 mod heaps;
@@ -122,7 +132,7 @@ pub struct Report {
     pub old_root: PathBuf,
     /// Which folder the old place was on the disk when it was checked (device, number). A folder renamed afterwards
     /// keeps it, so the old place is recognised under any name.
-    pub old_id: Option<(u64, u64)>,
+    pub old_id: Option<(u64, platform::Number)>,
     pub new_root: PathBuf,
     /// Present in the old place, absent from the new one.
     pub only_old: Vec<Missing>,
@@ -197,7 +207,7 @@ struct Unit {
 }
 
 fn units(files: Vec<FileEntry>) -> Vec<Unit> {
-    let mut by_inode: HashMap<(u64, u64, u64), usize> = HashMap::new();
+    let mut by_inode: HashMap<(u64, platform::Number, u64), usize> = HashMap::new();
     let mut out: Vec<Unit> = Vec::new();
     for f in files {
         // Only a link count above one makes two paths the same file: some filesystems hand out meaningless inode numbers.
@@ -213,41 +223,10 @@ fn units(files: Vec<FileEntry>) -> Vec<Unit> {
     out
 }
 
-/// A path as text for the screen. Bytes that are not text are shown as \xNN, so two different names never look alike.
-pub fn shown(p: &Path) -> String {
-    use std::os::unix::ffi::OsStrExt;
-    let mut out = String::new();
-    for chunk in p.as_os_str().as_bytes().utf8_chunks() {
-        // A real backslash is doubled, so a name that literally reads "\xFF" cannot pass for a byte we escaped.
-        out.push_str(&chunk.valid().replace('\\', "\\\\"));
-        for b in chunk.invalid() {
-            out.push_str(&format!("\\x{b:02X}"));
-        }
-    }
-    out
-}
-
-/// The deepest part of `p` that exists, with every link in it followed, and the rest appended as written.
-pub(crate) fn resolve(p: &Path) -> std::io::Result<PathBuf> {
-    let abs = if p.is_absolute() { p.to_path_buf() } else { std::env::current_dir()?.join(p) };
-    let mut tail: Vec<std::ffi::OsString> = Vec::new();
-    let mut cur = abs.as_path();
-    loop {
-        if let Ok(c) = std::fs::canonicalize(cur) {
-            return Ok(tail.iter().rev().fold(c, |acc, t| acc.join(t)));
-        }
-        match (cur.parent(), cur.file_name()) {
-            (Some(parent), Some(name)) => {
-                tail.push(name.to_os_string());
-                cur = parent;
-            }
-            _ => return Err(std::io::Error::new(std::io::ErrorKind::NotFound, "no existing parent")),
-        }
-    }
-}
+pub use platform::shown;
 
 fn canon(p: &Path) -> Result<PathBuf, Error> {
-    match std::fs::canonicalize(p) {
+    match platform::canonicalize(p) {
         Ok(c) if c.is_dir() => Ok(c),
         _ => Err(Error::NotAFolder(p.to_path_buf())),
     }
@@ -288,7 +267,7 @@ fn check_once(old: &Path, new: &Path, opts: &CheckOptions, cancel: &AtomicBool, 
     if walk::in_trash(&new_root) {
         return Err(Error::NewInTrash);
     }
-    let mut rep = Report { old_root: old_root.clone(), old_id: dirs::id_at(&old_root), new_root: new_root.clone(), ..Default::default() };
+    let mut rep = Report { old_root: old_root.clone(), old_id: platform::id_at(&old_root), new_root: new_root.clone(), ..Default::default() };
     // From here to the last look the wall clock is watched: file times mean something only while it does not go back.
     let clock = clock::Clock::start();
 
@@ -329,7 +308,7 @@ fn check_once(old: &Path, new: &Path, opts: &CheckOptions, cancel: &AtomicBool, 
             *rep.old_dirs.entry(dir.to_path_buf()).or_default() += 1;
         }
     }
-    let old_ids: HashSet<(u64, u64)> = wo.files.iter().map(|f| (f.dev, f.ino)).collect();
+    let old_ids: HashSet<(u64, platform::Number)> = wo.files.iter().map(|f| (f.dev, f.ino)).collect();
     let olds = units(wo.files);
     let news = units(wn.files.into_iter().filter(|f| !old_ids.contains(&(f.dev, f.ino))).collect());
 

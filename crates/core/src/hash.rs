@@ -1,9 +1,9 @@
 //! Reading file content: a sample (both ends) and the whole file. Nothing here writes.
-use crate::walk::{kind_of, FileEntry, Stamp};
+use crate::walk::{kind_of, FileEntry};
 use crate::ProblemKind;
-use std::fs::{File, OpenOptions};
+use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
-use std::os::unix::fs::OpenOptionsExt;
+use crate::platform::{open_plain, stamp, named};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -78,7 +78,7 @@ impl<'a> Reader<'a> {
 
     /// The file must still be what the listing saw. Otherwise what we read is a mix of two versions.
     fn same(f: &File, e: &FileEntry) -> Result<(), Fail> {
-        if Stamp::of(&f.metadata()?) != e.stamp() {
+        if stamp(f)? != e.stamp() {
             return Err(Fail::Problem(ProblemKind::Changed, String::new()));
         }
         Ok(())
@@ -87,8 +87,8 @@ impl<'a> Reader<'a> {
     /// After reading: the open file is untouched, and its name still leads to it and not to a file swapped in meanwhile.
     fn still(f: &File, e: &FileEntry) -> Result<(), Fail> {
         Self::same(f, e)?;
-        match e.path.symlink_metadata() {
-            Ok(m) if m.file_type().is_file() && Stamp::of(&m) == e.stamp() => Ok(()),
+        match named(&e.path) {
+            Ok(Some(s)) if s == e.stamp() => Ok(()),
             Ok(_) => Err(Fail::Problem(ProblemKind::Changed, String::new())),
             Err(_) => Err(Fail::Problem(ProblemKind::Vanished, String::new())),
         }
@@ -124,15 +124,4 @@ impl<'a> Reader<'a> {
         Self::still(&f, e)?;
         Ok(*h.finalize().as_bytes())
     }
-}
-
-/// Opens a plain file for reading. A symbolic link at that name is an error, not a way through.
-pub fn open_plain(path: &Path) -> io::Result<File> {
-    OpenOptions::new().read(true).custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK).open(path).and_then(|f| {
-        if f.metadata()?.file_type().is_file() {
-            Ok(f)
-        } else {
-            Err(io::Error::new(io::ErrorKind::InvalidInput, "not a plain file any more"))
-        }
-    })
 }

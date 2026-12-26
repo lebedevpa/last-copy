@@ -232,8 +232,13 @@ fn start_collect(app: AppHandle, shared: State<'_, Shared>, heaps: Vec<usize>) -
 fn open_collected(shared: State<'_, Shared>) {
     let d = shared.desk.lock().unwrap();
     if let Some(c) = d.sheet.collected.as_ref() {
-        let tool = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
-        let _ = std::process::Command::new(tool).arg(&c.folder).spawn();
+        #[cfg(windows)]
+        let _ = std::process::Command::new("explorer.exe").arg(lastcopy_core::explorer_path(&c.folder)).spawn();
+        #[cfg(unix)]
+        {
+            let tool = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+            let _ = std::process::Command::new(tool).arg(&c.folder).spawn();
+        }
     }
 }
 

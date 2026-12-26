@@ -7,7 +7,9 @@ use lastcopy_core::*;
 use std::ffi::OsStr;
 use std::fs::{self, File};
 use std::io::{Seek, SeekFrom, Write};
+#[cfg(unix)]
 use std::os::unix::ffi::OsStrExt;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -63,7 +65,7 @@ fn gather(l: &Lab, r: &Report) -> Collected {
 }
 
 fn names(r: &Report, l: &Lab) -> Vec<String> {
-    r.only_old.iter().map(|m| m.paths[0].strip_prefix(&l.old).unwrap().to_string_lossy().into_owned()).collect()
+    r.only_old.iter().map(|m| m.paths[0].strip_prefix(&l.old).unwrap().to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/")).collect()
 }
 
 /// Every file under `root`: relative path and content. Links are listed with their target as content.
@@ -73,11 +75,11 @@ fn tree(root: &Path) -> Vec<(String, Vec<u8>)> {
     while let Some(d) = stack.pop() {
         for e in fs::read_dir(&d).into_iter().flatten().flatten() {
             let m = fs::symlink_metadata(e.path()).unwrap();
-            let rel = e.path().strip_prefix(root).unwrap().to_string_lossy().into_owned();
+            let rel = e.path().strip_prefix(root).unwrap().to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/");
             if m.is_dir() {
                 stack.push(e.path());
             } else if m.is_symlink() {
-                v.push((rel, fs::read_link(e.path()).unwrap().as_os_str().as_bytes().to_vec()));
+                v.push((rel, fs::read_link(e.path()).unwrap().as_os_str().as_encoded_bytes().to_vec()));
             } else {
                 v.push((rel, fs::read(e.path()).unwrap_or_default()));
             }
@@ -165,6 +167,7 @@ fn q07_q36_files_named_like_our_unfinished_copies_are_collected_like_any_other()
     assert_eq!(kept(&l.got()), vec![("x".to_string(), stuff(9_000, 3)), ("x.last-copy-partial".to_string(), stuff(9_100, 4)), ("x.last-copy-partial.last-copy-partial".to_string(), stuff(9_200, 5))]);
 }
 
+#[cfg(unix)] // Unix symlink fixture; Windows reparse points are checked separately without privileges.
 #[test]
 fn q20_a_link_planted_in_the_collection_folder_cannot_lead_writes_into_the_old_place() {
     let l = lab();
@@ -275,6 +278,7 @@ fn q18_a_file_that_grew_after_the_check_is_not_copied_past_the_free_space() {
     assert_eq!(kept(&l.got()), vec![]);
 }
 
+#[cfg(unix)] // Unix symlink fixture; Windows reparse points are checked separately without privileges.
 #[test]
 fn q24_a_link_put_in_place_of_the_checked_file_is_not_followed() {
     let l = lab();
@@ -304,6 +308,7 @@ fn q05_when_one_copy_changed_the_checked_content_is_taken_from_the_other() {
 const MB: usize = 1024 * 1024;
 
 #[test]
+#[cfg_attr(windows, ignore = "Windows blocks writers while reading; tested by pinned_folders")]
 fn q08_q35_a_source_that_does_not_stay_put_while_it_is_copied_is_not_a_copy() {
     // q35: after the first megabyte the whole old file is rewritten, its date is put back, and another file is moved
     // onto its name. What we hold is half one version, half the other: a file that never existed.
@@ -407,6 +412,7 @@ fn q15_q43_a_finished_copy_damaged_or_moved_away_before_the_end_is_not_counted()
         if tmp.to_string_lossy().contains("b.bin") && !done.swap(true, Ordering::SeqCst) {
             let a = tmp.parent().unwrap().parent().unwrap().join("A");
             fs::rename(&a, &away).unwrap();
+            #[cfg(unix)] // Windows also requires the moved file to disappear from the result.
             std::os::unix::fs::symlink(&away, &a).unwrap();
         }
     }), &no(), &mut |_| {}).unwrap();
@@ -427,6 +433,8 @@ fn q01_a_file_replaced_under_its_name_while_it_is_read_is_not_matched() {
     let done = AtomicBool::new(false);
     let r = check(&l.old, &l.new, &CheckOptions::default(), &no(), &mut |p| {
         if p.phase == Phase::Reading && p.bytes_done >= 16 * 1024 * 1024 && !done.swap(true, Ordering::SeqCst) {
+            #[cfg(windows)] // An open target may be moved aside but not replaced in one operation.
+            fs::rename(&a, spare.with_file_name("retired")).unwrap();
             fs::rename(&spare, &a).unwrap(); // the name now holds other content
         }
     })
@@ -437,6 +445,7 @@ fn q01_a_file_replaced_under_its_name_while_it_is_read_is_not_matched() {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "Windows blocks writers while reading; tested by pinned_folders")]
 fn q29_a_byte_changed_with_the_date_put_back_is_not_matched() {
     let l = lab();
     let a = put(&l.old, "a.bin", &stuff(BIG, 23));
@@ -540,6 +549,7 @@ fn q28_a_hard_link_split_during_the_check_is_not_called_found() {
     assert_eq!(r.not_checked.iter().map(|p| (p.kind, p.path.clone())).collect::<Vec<_>>(), vec![(ProblemKind::Changed, a), (ProblemKind::Changed, b)]);
 }
 
+#[cfg(unix)] // chmod fixtures use Unix permission bits; Windows uses a sharing violation test.
 #[test]
 fn q33_what_the_second_look_cannot_read_is_reported_too() {
     let l = lab();
@@ -555,11 +565,12 @@ fn q33_what_the_second_look_cannot_read_is_reported_too() {
     })
     .unwrap();
     fs::set_permissions(l.old.join("closed"), fs::Permissions::from_mode(0o755)).unwrap();
-    let mut seen: Vec<_> = r.not_checked.iter().map(|p| (p.kind, p.path.strip_prefix(&l.old).unwrap().to_string_lossy().into_owned())).collect();
+    let mut seen: Vec<_> = r.not_checked.iter().map(|p| (p.kind, p.path.strip_prefix(&l.old).unwrap().to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/"))).collect();
     seen.sort();
     assert_eq!(seen, vec![(ProblemKind::CloudOnly, "Documents/.ticket.pdf.icloud".to_string()), (ProblemKind::FolderUnreadable, "closed".to_string())]);
 }
 
+#[cfg(unix)] // Unix symlink fixture; Windows reparse points are checked separately without privileges.
 #[test]
 fn q42_a_twin_carried_into_the_trash_with_a_link_left_behind_does_not_count() {
     let l = lab();
@@ -639,6 +650,7 @@ fn q12_a_file_that_lives_in_two_folders_is_collected_with_either_of_them() {
     assert_eq!(pick(&r, &hs, &[0, 1]).len(), 3, "both folders ticked: the common file is taken once");
 }
 
+#[cfg(unix)] // chmod fixtures use Unix permission bits; Windows uses a sharing violation test.
 #[test]
 fn q22_a_closed_folder_is_reported_even_when_its_name_looks_like_junk() {
     let l = lab();
@@ -658,6 +670,7 @@ fn q10_an_empty_cloud_placeholder_is_still_a_file_we_did_not_check() {
     assert_eq!(r.skipped.get(&SkipReason::Empty), None);
 }
 
+#[cfg(unix)] // Non-UTF-8 Unix bytes; Windows uses UTF-16 including unpaired surrogates.
 #[test]
 fn q16_q34_two_different_names_never_look_the_same_on_the_screen() {
     // q34: bytes that are not text, and a name that literally spells out our way of showing such bytes
@@ -676,10 +689,12 @@ fn the_collection_is_never_made_inside_the_old_place() {
     put(&l.old, "a.txt", b"alpha");
     fs::create_dir(l.old.join("x")).unwrap();
     let r = run(&l);
+    #[cfg(unix)]
     let via_link = l.root.join("shortcut");
+    #[cfg(unix)]
     std::os::unix::fs::symlink(&l.old, &via_link).unwrap();
     let before = tree(&l.old);
-    for parent in [l.old.join("x"), via_link.join("x"), via_link.clone(), l.old.clone()] {
+    for parent in [l.old.join("x"), #[cfg(unix)] via_link.join("x"), #[cfg(unix)] via_link.clone(), l.old.clone()] {
         assert!(matches!(collect(&r, &parent, &CollectOptions::default(), &no(), &mut |_| {}), Err(Error::DestInsideOld)));
     }
     assert_eq!(tree(&l.old), before);
@@ -780,6 +795,7 @@ fn not_confirmed(c: &Collected, n: usize) {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "Windows pins the collection and ancestors; tested by pinned_folders")]
 fn q49_a_folder_renamed_during_the_work_is_not_reported_at_its_old_address() {
     let l = lab();
     put(&l.old, "a.bin", &stuff(2 * MB, 4));
@@ -800,6 +816,7 @@ fn q49_a_folder_renamed_during_the_work_is_not_reported_at_its_old_address() {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "Windows pins the collection and ancestors; tested by pinned_folders")]
 fn q50_a_parent_folder_moved_during_the_work_is_noticed() {
     let l = lab();
     put(&l.old, "a.bin", b"first");
@@ -818,6 +835,7 @@ fn q50_a_parent_folder_moved_during_the_work_is_noticed() {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "Windows pins the collection and ancestors; tested by pinned_folders")]
 fn q51_another_run_under_the_same_name_is_not_renamed_or_counted() {
     let l = lab();
     put(&l.old, "a.bin", b"first");
@@ -842,14 +860,18 @@ fn q51_another_run_under_the_same_name_is_not_renamed_or_counted() {
 }
 
 fn kept_names(dir: &Path) -> Vec<String> {
-    let mut v: Vec<String> = fs::read_dir(dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).filter(|n| n != MARK).collect();
+    let mut v: Vec<String> = fs::read_dir(dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/")).filter(|n| n != MARK).collect();
     v.sort();
     v
 }
 
 #[test]
 fn q52_a_disk_that_fails_to_keep_the_folder_confirms_nothing() {
-    for (errno, fine) in [(libc_eio(), false), (22 /* EINVAL: no such request on this disk */, true), (95 /* ENOTSUP */, true)] {
+    #[cfg(unix)]
+    let cases = [(libc::EIO, false), (libc::EINVAL, true), (libc::ENOTSUP, true)];
+    #[cfg(windows)] // No directory fsync. An actual write fault still invalidates the run.
+    let cases = [(windows_sys::Win32::Foundation::ERROR_WRITE_FAULT as i32, false)];
+    for (errno, fine) in cases {
         let l = lab();
         put(&l.old, "a.bin", b"only");
         put(&l.old, "dir/b.bin", b"more");
@@ -864,10 +886,6 @@ fn q52_a_disk_that_fails_to_keep_the_folder_confirms_nothing() {
             assert!(c.folder.to_string_lossy().ends_with(UNFINISHED) && c.folder.join(MARK).is_file());
         }
     }
-}
-
-fn libc_eio() -> i32 {
-    5
 }
 
 #[test]
@@ -886,6 +904,7 @@ fn the_sign_itself_is_never_taken_for_a_file_of_the_person() {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "Windows pins the collection and ancestors; tested by pinned_folders")]
 fn q50_a_folder_moved_right_after_it_got_its_name_is_not_reported_either() {
     let l = lab();
     put(&l.old, "a.bin", b"first");
@@ -928,7 +947,10 @@ fn q60_q74_only_our_exact_file_is_the_sign() {
             1 => fs::write(&mark, b"ordinary contents").unwrap(),
             2 => fs::write(&mark, [SIGN, b"x"].concat()).unwrap(),
             3 => fs::create_dir(&mark).unwrap(),
+            #[cfg(unix)]
             _ => std::os::unix::fs::symlink(&real, &mark).unwrap(),
+            #[cfg(windows)]
+            _ => continue, // Creating symlinks can require a privilege. All other cases run.
         }
         let r = run(&l);
         assert_eq!((r.matched, r.only_old.len(), r.new_unfinished.len()), (1, 1, 0), "kind {kind}: the album is not hidden");
@@ -1035,8 +1057,10 @@ fn q71_the_old_place_is_known_by_what_it_is_not_by_its_name() {
     for parent in [moved.clone(), moved.join("album")] {
         assert!(matches!(collect(&r, &parent, &CollectOptions::default(), &no(), &mut |_| {}), Err(Error::DestInsideOld)), "{parent:?}");
     }
-    // through a link, too
+    // Unix follows the picked link; on Windows a picked reparse point is rejected.
+    #[cfg(unix)]
     std::os::unix::fs::symlink(&moved, l.root.join("shortcut")).unwrap();
+    #[cfg(unix)]
     assert!(matches!(collect(&r, &l.root.join("shortcut"), &CollectOptions::default(), &no(), &mut |_| {}), Err(Error::DestInsideOld)));
     assert_eq!(tree(&moved), before, "nothing was made inside the old place");
 }
@@ -1070,6 +1094,7 @@ fn q69_a_copy_changed_after_the_folder_got_its_name_is_not_counted() {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "Windows pins the collection and ancestors; tested by pinned_folders")]
 fn q70_q64_a_folder_moved_during_the_last_request_to_the_disk_is_not_reported() {
     for parent_moves in [false, true] {
         let l = lab();
@@ -1127,10 +1152,12 @@ fn q68_every_folder_made_on_the_way_is_kept() {
 
 // ------------------------------------------------------------------ the fifth review round, q77-q94
 
+#[cfg(unix)]
 fn mode(p: &Path, m: u32) {
     fs::set_permissions(p, fs::Permissions::from_mode(m)).unwrap()
 }
 
+#[cfg(unix)] // chmod fixtures use Unix permission bits; Windows uses a sharing violation test.
 #[test]
 fn q78_q89_a_sign_that_cannot_be_read_counts_as_a_sign() {
     let l = lab();
@@ -1161,6 +1188,7 @@ fn q78_q89_a_sign_that_cannot_be_read_counts_as_a_sign() {
 }
 
 /// Names only: some files here cannot be read.
+#[cfg(unix)]
 fn tree_names(root: &Path) -> Vec<PathBuf> {
     let mut out = vec![];
     let mut stack = vec![root.to_path_buf()];
@@ -1258,6 +1286,7 @@ fn q85_a_sign_that_arrives_in_a_folder_of_the_collection_takes_the_copies_under_
     assert_eq!(run(&l).matched, 1, "the next check counts the same one");
 }
 
+#[cfg(unix)] // chmod fixtures use Unix permission bits; Windows uses a sharing violation test.
 #[test]
 fn q87_q88_q90_when_the_sign_cannot_go_back_the_folder_says_so_by_its_name_or_the_result_says_so_in_words() {
     // 1. the sign goes back, and the folder is asked to keep its name
@@ -1307,6 +1336,7 @@ fn q87_q88_q90_when_the_sign_cannot_go_back_the_folder_says_so_by_its_name_or_th
     assert_eq!(fs::read(c.folder.join(MARK)).unwrap(), b"somebody's own notes");
 }
 
+#[cfg(unix)]
 fn dir_id(p: &Path) -> (u64, u64) {
     use std::os::unix::fs::MetadataExt;
     let m = fs::metadata(p).unwrap();
@@ -1314,6 +1344,7 @@ fn dir_id(p: &Path) -> (u64, u64) {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "Windows pins the collection and ancestors; tested by pinned_folders")]
 fn q96_q97_q102_a_folder_that_has_its_name_is_never_renamed_again() {
     // The disk fails at the very end, the sign cannot go back, and meanwhile the collection was moved away and
     // something else stands under its name: another folder, a file, the old place itself. Nothing of it is touched.
@@ -1360,12 +1391,14 @@ fn q98_a_sign_that_arrives_in_the_collection_itself_after_ours_came_off_is_seen(
             let p = got.join(MARK);
             assert!(!p.exists(), "our own sign is off by now");
             fs::write(&p, if kind == 0 { vec![b'x'; SIGN.len()] } else { SIGN.to_vec() }).unwrap();
+            #[cfg(unix)]
             if kind == 2 {
                 mode(&p, 0);
             }
             None
         }), &no(), &mut |_| {}).unwrap();
         let next = run_out(&l);
+        #[cfg(unix)]
         if kind == 2 {
             mode(&c.folder.join(MARK), 0o600);
         }

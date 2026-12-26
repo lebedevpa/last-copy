@@ -10,15 +10,15 @@
 //! - write into a folder that holds anything it did not put there itself,
 //! - delete anything, except a file of its own that it began a moment ago and could not finish.
 use crate::clock::{rests, settle, Clock};
-use crate::dirs::{id_at, judge, Dir};
-use crate::hash::{open_plain, Hash};
+use crate::platform::{self, id_at, judge, Dir, drop_cache, open_plain, free_bytes, plain_names, resolve, stamp as file_stamp};
+pub use crate::platform::numbered;
+use crate::hash::Hash;
 use crate::walk::{kind_of, left, left_above, Stamp, MARK, PARTIAL, SIGN, UNFINISHED};
-use crate::{resolve, Error, Missing, Phase, Problem, ProblemKind, Progress, Report};
+use crate::{Error, Missing, Phase, Problem, ProblemKind, Progress, Report};
 use std::collections::HashSet;
-use std::ffi::{CString, OsStr, OsString};
-use std::fs::{self, File};
+use std::ffi::{OsStr, OsString};
+use std::fs;
 use std::io::{self, Read, Write};
-use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, UNIX_EPOCH};
@@ -96,44 +96,6 @@ fn io_err(e: io::Error) -> Error {
     Error::Io(e.to_string())
 }
 
-fn free_bytes(p: &Path) -> io::Result<u64> {
-    let c = CString::new(p.as_os_str().as_bytes()).map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "path"))?;
-    let mut s: libc::statvfs = unsafe { std::mem::zeroed() };
-    if unsafe { libc::statvfs(c.as_ptr(), &mut s) } != 0 {
-        return Err(io::Error::last_os_error());
-    }
-    Ok(s.f_bavail as u64 * s.f_frsize as u64)
-}
-
-/// "photo.jpg", then "photo (2).jpg", "photo (3).jpg"... Two files end up with one name when the new disk does not
-/// tell "A.jpg" from "a.jpg", or one spelling of "é" from the other.
-pub fn numbered(name: &OsStr, n: u32) -> OsString {
-    if n < 2 {
-        return name.to_os_string();
-    }
-    let bytes = name.as_bytes();
-    let dot = bytes.iter().rposition(|&b| b == b'.').filter(|&i| i > 0).unwrap_or(bytes.len());
-    let mut v = bytes[..dot].to_vec();
-    v.extend_from_slice(format!(" ({n})").as_bytes());
-    v.extend_from_slice(&bytes[dot..]);
-    OsString::from_vec(v)
-}
-
-/// Ask the system to forget its cached pages of this file, so that reading it back comes from the disk and not from memory.
-fn drop_cache(f: &File) {
-    #[cfg(target_os = "linux")]
-    unsafe {
-        use std::os::fd::AsRawFd;
-        libc::posix_fadvise(f.as_raw_fd(), 0, 0, libc::POSIX_FADV_DONTNEED);
-    }
-    #[cfg(target_os = "macos")]
-    unsafe {
-        use std::os::fd::AsRawFd;
-        libc::fcntl(f.as_raw_fd(), libc::F_NOCACHE, 1);
-    }
-    let _ = f;
-}
-
 enum CopyFail {
     Cancelled,
     /// The old file could not be read.
@@ -174,12 +136,12 @@ impl Job<'_> {
         let seen = settle(self.clock, [stamp.mtime_ns, stamp.ctime_ns].into_iter(), self.cancel, &mut || tick(Note::Waiting)).map_err(|_| CopyFail::Cancelled)?;
         // No link is followed, and the file we hold open must be the one the check saw: same place on the disk,
         // same size, same times. A file edited, replaced or swapped for a link since then is not that file.
-        let mut from = open_plain(src).map_err(|e| if e.raw_os_error() == Some(libc::ELOOP) { CopyFail::Changed } else { CopyFail::Source(e) })?;
-        if Stamp::of(&from.metadata().map_err(CopyFail::Source)?) != *stamp {
+        let mut from = open_plain(src).map_err(|e| if platform::link_error(&e) { CopyFail::Changed } else { CopyFail::Source(e) })?;
+        if file_stamp(&from).map_err(CopyFail::Source)? != *stamp {
             return Err(CopyFail::Changed);
         }
         let mut to = dir.create(name).map_err(dest_err)?;
-        *made = Some(Stamp::of(&to.metadata().map_err(dest_err)?));
+        *made = Some(file_stamp(&to).map_err(dest_err)?);
         let mut h = blake3::Hasher::new();
         let mut written = 0u64;
         loop {
@@ -205,7 +167,7 @@ impl Job<'_> {
         // The old file must have stayed untouched from the first byte to the last, or the check must have read this
         // very content whole (then the hash proves it). Anything else may be a mix of two versions: not a copy.
         // The stamp is a witness only if it had rested before the first byte and the clock did not fall behind since.
-        let after = Stamp::of(&from.metadata().map_err(CopyFail::Source)?);
+        let after = file_stamp(&from).map_err(CopyFail::Source)?;
         let untouched = after == *stamp && rests(stamp, seen, self.clock.look()) && !self.clock.went_back();
         if written != stamp.size || !(untouched || expect == Some(wrote)) {
             return Err(CopyFail::Changed);
@@ -216,10 +178,11 @@ impl Job<'_> {
         }
         // What the copy looks like now, before anyone reads it back. A change made during or after the reading below
         // moves this stamp, and both the comparison here and the last look at the end of the run will see it.
-        let copy = Stamp::of(&to.metadata().map_err(dest_err)?);
+        let copy = file_stamp(&to).map_err(dest_err)?;
         drop_cache(&to);
         drop(to);
         let mut back = dir.read(name).map_err(dest_err)?;
+        let copy = platform::after_close(&back, copy).map_err(dest_err)?;
         drop_cache(&back);
         let mut h = blake3::Hasher::new();
         let mut read = 0u64;
@@ -239,7 +202,7 @@ impl Job<'_> {
                 hook(shown_as);
             }
         }
-        if read != written || *h.finalize().as_bytes() != wrote || Stamp::of(&back.metadata().map_err(dest_err)?) != copy {
+        if read != written || *h.finalize().as_bytes() != wrote || file_stamp(&back).map_err(dest_err)? != copy {
             return Err(CopyFail::Dest("the copy does not read back the same".into()));
         }
         Ok((copy, wrote))
@@ -250,7 +213,7 @@ impl Job<'_> {
     /// `Ok(false)`: it is not.
     fn reread(&mut self, dir: &Dir, name: &OsStr, stamp: &Stamp, wrote: &Hash, shown_as: &Path, tick: &mut dyn FnMut(Note)) -> Result<bool, CopyFail> {
         let Ok(mut back) = dir.read(name) else { return Ok(false) };
-        if back.metadata().map(|m| Stamp::of(&m)).ok() != Some(*stamp) {
+        if file_stamp(&back).ok() != Some(*stamp) {
             return Ok(false);
         }
         drop_cache(&back);
@@ -274,7 +237,7 @@ impl Job<'_> {
                 hook(shown_as);
             }
         }
-        Ok(read == stamp.size && h.finalize().as_bytes() == wrote && back.metadata().map(|m| Stamp::of(&m)).ok() == Some(*stamp) && dir.stamp(name) == Some(*stamp))
+        Ok(read == stamp.size && h.finalize().as_bytes() == wrote && file_stamp(&back).ok() == Some(*stamp) && dir.stamp(name) == Some(*stamp))
     }
 }
 
@@ -298,22 +261,6 @@ fn descend(root: &Dir, rel: &Path, make: Option<&mut dyn FnMut(&Dir)>) -> io::Re
         cur = Some(here.sub(name)?);
     }
     Ok(cur)
-}
-
-/// The place of a file inside the collection. A folder in the old place may itself be a collection of ours that was
-/// never finished; its files are rescued like any others, but the folder's "not finished" ending is not carried
-/// over: under that name every later check would pass the new copies by.
-fn plain_names(rel: &Path) -> PathBuf {
-    let mut out = PathBuf::new();
-    let n = rel.components().count();
-    for (i, c) in rel.components().enumerate() {
-        let name = c.as_os_str().as_bytes();
-        match name.strip_suffix(UNFINISHED.as_bytes()) {
-            Some(short) if i + 1 < n && !short.is_empty() => out.push(OsStr::from_bytes(short)),
-            _ => out.push(c),
-        }
-    }
-    out
 }
 
 /// Copies every item of `report.only_old` into a new folder inside `parent`.
@@ -376,18 +323,18 @@ pub fn collect_items(report: &Report, items: &[&Missing], parent: &Path, opts: &
         }
         number += 1;
     };
-    let root = top.sub(&work).map_err(io_err)?;
+    let root = platform::work_dir(&top, &work).map_err(io_err)?;
     // The sign that this folder is not finished, inside it, before anything else: a name can be changed from outside.
     // It stays locked while we work, so a check running meanwhile can tell a live collection from an abandoned one.
     let mark = {
-        use std::os::fd::AsRawFd;
         let mut f = root.create(OsStr::new(MARK)).map_err(io_err)?;
         f.write_all(SIGN).map_err(io_err)?;
         f.sync_all().map_err(io_err)?;
-        unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) };
+        platform::lock_mark(&f).map_err(io_err)?;
         f
     };
-    let mark_stamp = Stamp::of(&mark.metadata().map_err(io_err)?);
+    let mark_stamp = file_stamp(&mark).map_err(io_err)?;
+    let mut mark = Some(mark);
     let (top_id, root_id) = (top.id(), root.id());
     // True while the path still leads, step by step, to the very folders we hold open.
     let in_place = |name: &OsStr| root_id.is_some() && top_id.is_some() && id_at(&parent) == top_id && top.id_of(name) == root_id && id_at(&parent.join(name)) == root_id;
@@ -434,7 +381,7 @@ pub fn collect_items(report: &Report, items: &[&Missing], parent: &Path, opts: &
             // The copy is written under a name that says it is not finished and renamed only when proven.
             let wanted = rel.file_name().unwrap_or_default();
             // (a name near the 255-byte limit is cut for this, never for the real name)
-            let mut tmp = OsString::from_vec(wanted.as_bytes()[..wanted.len().min(200)].to_vec());
+            let mut tmp = platform::short_name(wanted);
             tmp.push(PARTIAL);
             while dir.exists(&tmp) {
                 tmp.push(PARTIAL); // a file of the person's own may be called exactly that
@@ -466,7 +413,7 @@ pub fn collect_items(report: &Report, items: &[&Missing], parent: &Path, opts: &
                     let placed = loop {
                         let name = numbered(wanted, n);
                         if !taken.contains(&rel_dir.join(&name)) {
-                            match dir.rename_new(&tmp, dir, &name) {
+                            match platform::place(dir, &tmp, &name, &copy) {
                                 Ok(true) => break Ok(name),
                                 Ok(false) => {}
                                 Err(e) => break Err(e),
@@ -597,8 +544,9 @@ pub fn collect_items(report: &Report, items: &[&Missing], parent: &Path, opts: &
     let mut sign_off = false;
     if intact && !debris && !tainted && !out.stopped && !out.moved && out.sign_above.is_none() && !clock.went_back() {
         keep(&root);
+        platform::before_finish(&mut mark);
         while flushed.get() {
-            match top.rename_new(&work, &top, &name_of(number)) {
+            match platform::finish(&top, &root, &work, &name_of(number)) {
                 Ok(true) => {
                     name = name_of(number);
                     break;

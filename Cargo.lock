@@ -1634,7 +1634,7 @@ dependencies = [
 
 [[package]]
 name = "last-copy"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "image",
  "lastcopy-core",
@@ -1647,11 +1647,12 @@ dependencies = [
 
 [[package]]
 name = "lastcopy-core"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "blake3",
  "libc",
  "tempfile",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

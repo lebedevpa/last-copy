@@ -1,6 +1,6 @@
 [package]
 name = "lastcopy-core"
-version = "0.9.0"
+version = "0.9.1"
 edition = "2021"
 license = "GPL-3.0-only"
 description = "Finds what exists only in an old place, by content. Reads the sources, writes only into a new folder."
@@ -10,7 +10,12 @@ name = "lastcopy_core"
 
 [dependencies]
 blake3 = "1"
+
+[target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
 [dev-dependencies]
 tempfile = "3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_WindowsProgramming"] }

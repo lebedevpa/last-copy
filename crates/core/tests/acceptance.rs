@@ -3,7 +3,9 @@ use lastcopy_core::*;
 use std::ffi::OsStr;
 use std::fs::{self, File};
 use std::io::{Seek, SeekFrom, Write};
+#[cfg(unix)]
 use std::os::unix::ffi::OsStrExt;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -56,7 +58,7 @@ fn gather(l: &Lab, r: &Report) -> Collected {
 }
 
 fn names(r: &Report, l: &Lab) -> Vec<String> {
-    r.only_old.iter().map(|m| m.paths[0].strip_prefix(&l.old).unwrap().to_string_lossy().into_owned()).collect()
+    r.only_old.iter().map(|m| m.paths[0].strip_prefix(&l.old).unwrap().to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/")).collect()
 }
 
 /// Every file seen in the old place is in exactly one of: matched, only here, not checked, skipped.
@@ -151,6 +153,7 @@ fn two_copies_only_in_old_are_one_missing_file() {
     assert_eq!(c.copied.len(), 2, "one copy of each content is enough");
 }
 
+#[cfg(unix)] // chmod fixtures use Unix permission bits; Windows uses a sharing violation test.
 #[test]
 fn file_without_access_is_listed_apart_and_not_matched() {
     let l = lab();
@@ -168,6 +171,7 @@ fn file_without_access_is_listed_apart_and_not_matched() {
     accounted(&r);
 }
 
+#[cfg(unix)] // chmod fixtures use Unix permission bits; Windows uses a sharing violation test.
 #[test]
 fn folder_without_access_is_listed_apart() {
     let l = lab();
@@ -296,7 +300,7 @@ fn copy_that_reads_back_differently_gets_no_name() {
     let c = collect(&r, &l.out, &opts, &AtomicBool::new(false), &mut |_| {}).unwrap();
     assert_eq!((c.copied.len(), c.failed.len()), (1, 1));
     assert!(c.failed[0].detail.contains("read back"), "{:?}", c.failed);
-    let left: Vec<_> = snapshot(&l.out).into_iter().map(|f| f.0.strip_prefix(&l.out).unwrap().to_string_lossy().into_owned()).collect();
+    let left: Vec<_> = snapshot(&l.out).into_iter().map(|f| f.0.strip_prefix(&l.out).unwrap().to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/")).collect();
     assert_eq!(left, vec!["Only on the old disk/b.bin"], "the bad copy never got a name and is gone");
     assert!(c.finished);
 }
@@ -411,6 +415,7 @@ fn collecting_into_the_old_place_is_refused() {
     assert_eq!(fs::read(l.out.join("someone's.txt")).unwrap(), b"theirs");
 }
 
+#[cfg(unix)] // Unix symlink fixture; Windows reparse points are checked separately without privileges.
 #[test]
 fn links_are_never_followed() {
     let l = lab();
@@ -451,20 +456,46 @@ fn hard_link_is_one_file_and_the_same_file_is_not_its_own_copy() {
     assert_eq!((r.matched, r.only_old.len()), (2, 0));
 }
 
+#[cfg(unix)] // Non-UTF-8 Unix bytes; Windows uses UTF-16 including unpaired surrogates.
 #[test]
 fn names_in_nfc_and_nfd_and_names_that_are_not_text() {
     let l = lab();
     let (nfc, nfd) = ("caf\u{e9}.txt", "cafe\u{301}.txt");
     put(&l.old, nfc, b"menu");
     put(&l.new, nfd, b"menu"); // a Mac wrote the same name the other way
-    put(&l.old, &format!("both/{nfc}"), b"first");
-    put(&l.old, &format!("both/{nfd}"), b"second");
-    let odd = l.old.join(OsStr::from_bytes(b"caf\xe9 latin1.txt")); // not UTF-8 at all
-    fs::write(&odd, b"old encoding").unwrap();
+    let first = put(&l.old, &format!("both/{nfc}"), b"first");
+    let second = l.old.join("both").join(nfd);
+    // On a normalization-insensitive volume a plain write here would destroy the first fixture.
+    match File::create_new(&second) {
+        Ok(mut f) => f.write_all(b"second").unwrap(),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+            use std::os::unix::fs::MetadataExt;
+            assert_eq!(fs::metadata(&first).unwrap().ino(), fs::metadata(&second).unwrap().ino());
+            put(&l.old, &format!("other/{nfd}"), b"second");
+        }
+        Err(e) => panic!("create NFD name: {e}"),
+    }
+    assert_eq!(fs::read(first).unwrap(), b"first");
+    let raw = OsStr::from_bytes(b"caf\xe9 latin1.txt");
+    let odd = match File::create_new(l.old.join(raw)) {
+        Ok(mut f) => {
+            f.write_all(b"old encoding").unwrap();
+            raw
+        }
+        // APFS rejects invalid UTF-8 at creation. Keep the third payload under a literal escape.
+        #[cfg(target_os = "macos")]
+        Err(e) if e.raw_os_error() == Some(libc::EILSEQ) => {
+            let escaped = r"caf\xE9 latin1.txt";
+            put(&l.old, escaped, b"old encoding");
+            OsStr::new(escaped)
+        }
+        Err(e) => panic!("create non-UTF-8 name: {e}"),
+    };
     let r = run(&l);
     assert_eq!((r.matched, r.only_old.len()), (1, 3));
     let c = gather(&l, &r);
     assert_eq!((c.copied.len(), c.failed.len()), (3, 0));
+    assert_eq!(fs::read(c.folder.join(odd)).unwrap(), b"old encoding");
     let mut got: Vec<Vec<u8>> = c.copied.iter().map(|(_, d)| fs::read(d).unwrap()).collect();
     got.sort();
     assert_eq!(got, vec![b"first".to_vec(), b"old encoding".to_vec(), b"second".to_vec()]);
@@ -621,7 +652,7 @@ fn progress_reports_what_is_left() {
 }
 
 fn heap_names(r: &Report) -> Vec<(String, bool, bool, usize)> {
-    heaps(r).iter().map(|h| (h.folder.to_string_lossy().into_owned(), h.direct, h.whole, h.items.len())).collect()
+    heaps(r).iter().map(|h| (h.folder.to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/"), h.direct, h.whole, h.items.len())).collect()
 }
 
 #[test]
@@ -693,7 +724,7 @@ fn only_the_chosen_heaps_are_collected() {
     let chosen: Vec<&Missing> = hs.iter().filter(|h| h.folder.ends_with("keep")).flat_map(|h| h.items.iter().map(|&i| &r.only_old[i])).collect();
     let c = collect_items(&r, &chosen, &l.out, &CollectOptions::default(), &AtomicBool::new(false), &mut |_| {}).unwrap();
     assert_eq!(c.copied.len(), 2);
-    let got: Vec<_> = snapshot(&l.got()).into_iter().map(|f| f.0.strip_prefix(l.got()).unwrap().to_string_lossy().into_owned()).collect();
+    let got: Vec<_> = snapshot(&l.got()).into_iter().map(|f| f.0.strip_prefix(l.got()).unwrap().to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/")).collect();
     assert_eq!(got, vec!["keep/a.txt", "keep/b.txt"]);
 }
 
