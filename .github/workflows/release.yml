@@ -68,7 +68,7 @@ jobs:
       - name: The ready-made plugin in the .deb is the one its notice describes
         run: |
           want=$(grep -o 'SHA-256 [0-9a-f]\{64\}' packaging/GSTREAMER-PLUGIN-NOTICE | cut -d' ' -f2)
-          dpkg-deb --fsys-tarfile target/release/bundle/deb/*.deb | tar -xO ./usr/lib/last-copy/gstreamer-1.0/libgsttauriasset.so | sha256sum | grep -q "^$want "
+          dpkg-deb --fsys-tarfile target/release/bundle/deb/*.deb | tar -xO --wildcards '*usr/lib/last-copy/gstreamer-1.0/libgsttauriasset.so' | sha256sum | grep -q "^$want "
       - name: Notices of the libraries copied into the AppImage
         run: |
           appdir=$(ls -d target/release/bundle/appimage/*.AppDir)
