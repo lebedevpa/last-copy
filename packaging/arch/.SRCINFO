@@ -1,6 +1,6 @@
 pkgbase = last-copy
 	pkgdesc = See what is left only on the old disk before you give it away
-	pkgver = 0.9.0
+	pkgver = 0.9.1
 	pkgrel = 1
 	url = https://github.com/lebedevpa/last-copy
 	arch = x86_64
@@ -12,7 +12,7 @@ pkgbase = last-copy
 	depends = xdg-utils
 	depends = hicolor-icon-theme
 	options = !lto
-	source = last-copy-0.9.0.tar.gz::https://github.com/lebedevpa/last-copy/archive/refs/tags/v0.9.0.tar.gz
-	sha256sums = d14ae0ca42bf43ed9363b82cab97b9164de0f9c6dbc7fe3eb9285d57ae76491f
+	source = last-copy-0.9.1.tar.gz::https://github.com/lebedevpa/last-copy/archive/refs/tags/v0.9.1.tar.gz
+	sha256sums = 253cece609016df882a68cdf23a89acbd686f7f32c8ab5bf5fc437e58ce59dc3
 
 pkgname = last-copy

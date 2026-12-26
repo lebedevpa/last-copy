@@ -1,6 +1,6 @@
 # Maintainer: Pavel Lebedev <14334571+lebedevpa@users.noreply.github.com>
 pkgname=last-copy
-pkgver=0.9.0
+pkgver=0.9.1
 pkgrel=1
 pkgdesc="See what is left only on the old disk before you give it away"
 arch=('x86_64')
@@ -12,7 +12,7 @@ checkdepends=('nodejs')
 options=('!lto')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 # Set after the tag exists: updpkgsums && makepkg --printsrcinfo > .SRCINFO
-sha256sums=('d14ae0ca42bf43ed9363b82cab97b9164de0f9c6dbc7fe3eb9285d57ae76491f')
+sha256sums=('253cece609016df882a68cdf23a89acbd686f7f32c8ab5bf5fc437e58ce59dc3')
 
 prepare() {
   cd "$pkgname-$pkgver"
